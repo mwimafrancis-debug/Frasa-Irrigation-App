@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Irrigation Field Designer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">ID</div>
+          <div>
+            <h1>Irrigation Designer</h1>
+            <p>Map first. Engineer from field data.</p>
+          </div>
+        </div>
+
+        <section class="panel project-panel">
+          <div class="panel-heading">
+            <h2>Project</h2>
+            <button class="icon-button" id="loadDemo" title="Load demo project" aria-label="Load demo project">
+              <span>↺</span>
+            </button>
+          </div>
+          <label>
+            Project name
+            <input id="projectName" type="text" value="New drip irrigation survey" />
+          </label>
+          <div class="field-grid">
+            <label>
+              Crop
+              <select id="cropType">
+                <option value="tomato">Tomato</option>
+                <option value="maize">Maize</option>
+                <option value="avocado">Avocado</option>
+                <option value="banana">Banana</option>
+                <option value="onion">Onion</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <label>
+              Soil
+              <select id="soilType">
+                <option value="loam">Loam</option>
+                <option value="sand">Sand</option>
+                <option value="clay">Clay</option>
+                <option value="silt">Silt loam</option>
+              </select>
+            </label>
+          </div>
+          <div class="field-grid">
+            <label>
+              Source flow (m³/hr)
+              <input id="sourceFlow" type="number" min="0" step="0.1" value="12" />
+            </label>
+            <label>
+              Daily runtime (hr)
+              <input id="runtime" type="number" min="1" max="24" step="0.5" value="8" />
+            </label>
+          </div>
+          <div class="field-grid">
+            <label>
+              Emitter flow (L/hr)
+              <input id="emitterFlow" type="number" min="0.2" step="0.1" value="1.6" />
+            </label>
+            <label>
+              Emitter spacing (m)
+              <input id="emitterSpacing" type="number" min="0.1" step="0.1" value="0.3" />
+            </label>
+          </div>
+          <div class="field-grid">
+            <label>
+              Row spacing (m)
+              <input id="rowSpacing" type="number" min="0.2" step="0.1" value="1.2" />
+            </label>
+            <label>
+              Irrigation method
+              <select id="irrigationType">
+                <option value="drip">Drip</option>
+                <option value="micro">Micro-sprinkler</option>
+                <option value="sprinkler">Sprinkler</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Data Wizard</h2>
+            <span class="step-pill" id="wizardStep">1 / 7</span>
+          </div>
+          <p id="wizardPrompt" class="wizard-prompt"></p>
+          <div class="tool-grid" id="toolGrid">
+            <button class="tool-button active" data-tool="boundary">Field boundary</button>
+            <button class="tool-button" data-tool="source">Water source</button>
+            <button class="tool-button" data-tool="reservoir">Reservoir</button>
+            <button class="tool-button" data-tool="pump">Pump</button>
+            <button class="tool-button" data-tool="mainline">Pipe route optional</button>
+            <button class="tool-button" data-tool="block">Crop block</button>
+            <button class="tool-button" data-tool="obstacle">Obstacle</button>
+          </div>
+          <div class="capture-row">
+            <button id="gpsButton" class="primary-button">Use current GPS</button>
+            <button id="finishShape" class="secondary-button">Finish shape</button>
+          </div>
+          <div class="track-box">
+            <div class="track-actions">
+              <button id="trackButton" class="primary-button">Start GPS track</button>
+              <label>
+                Save every (m)
+                <input id="trackSpacing" type="number" min="1" step="1" value="5" />
+              </label>
+            </div>
+            <div class="track-status" id="trackStatus">Tracking is off</div>
+          </div>
+          <div class="manual-entry">
+            <label>
+              Latitude
+              <input id="latInput" type="number" step="0.000001" placeholder="-1.292100" />
+            </label>
+            <label>
+              Longitude
+              <input id="lngInput" type="number" step="0.000001" placeholder="36.821900" />
+            </label>
+            <label>
+              Elevation (m)
+              <input id="elevInput" type="number" step="0.1" placeholder="optional" />
+            </label>
+            <button id="addManualPoint" class="secondary-button wide">Add GPS point</button>
+          </div>
+          <p class="hint">Use GPS tracking while walking a boundary, pipe route, or crop block. Use one-point GPS for water sources, tanks, pumps, and obstacles.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Collected Data</h2>
+            <button class="icon-button" id="clearData" title="Clear survey" aria-label="Clear survey">
+              <span>×</span>
+            </button>
+          </div>
+          <div id="dataList" class="data-list"></div>
+        </section>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <span class="eyebrow">Survey map</span>
+            <h2 id="mapTitle">New drip irrigation survey</h2>
+          </div>
+          <div class="topbar-actions">
+            <button id="exportJson" class="secondary-button">Export JSON</button>
+            <button id="exportCsv" class="primary-button">Export BOQ</button>
+          </div>
+        </header>
+
+        <section class="map-and-results">
+          <div class="map-panel">
+            <div class="map-toolbar">
+              <span id="activeToolLabel">Field boundary tool</span>
+              <div class="legend">
+                <span><i class="boundary"></i> Boundary</span>
+                <span><i class="pipe"></i> Pipe</span>
+                <span><i class="asset"></i> Assets</span>
+                <span><i class="block"></i> Blocks</span>
+              </div>
+            </div>
+            <svg id="mapCanvas" viewBox="0 0 1000 680" role="img" aria-label="Field mapping canvas">
+              <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#dce7df" stroke-width="1" />
+                </pattern>
+              </defs>
+              <rect width="1000" height="680" fill="#f8faf8" />
+              <rect width="1000" height="680" fill="url(#grid)" />
+              <g id="mapLayers"></g>
+            </svg>
+          </div>
+
+          <aside class="results-panel">
+            <section class="metric-band">
+              <div>
+                <span>Area</span>
+                <strong id="areaMetric">0.00 ha</strong>
+              </div>
+              <div>
+                <span>Main pipe</span>
+                <strong id="pipeMetric">0 m</strong>
+              </div>
+              <div>
+                <span>Zones</span>
+                <strong id="zoneMetric">0</strong>
+              </div>
+            </section>
+
+            <section class="panel results-card">
+              <h2>Engineering Design</h2>
+              <div id="designSummary" class="design-summary"></div>
+            </section>
+
+            <section class="panel results-card">
+              <h2>Pump & Hydraulics</h2>
+              <div id="pumpSummary" class="design-summary"></div>
+            </section>
+
+            <section class="panel results-card">
+              <h2>Bill of Quantities</h2>
+              <div id="boqList" class="boq-list"></div>
+            </section>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
