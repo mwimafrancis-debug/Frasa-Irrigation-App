@@ -285,7 +285,7 @@ textarea:focus {
 
 .detail-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 10px;
   margin-bottom: 16px;
 }
@@ -377,7 +377,7 @@ textarea:focus {
 
 .boq-row {
   display: grid;
-  grid-template-columns: 1.4fr 0.7fr 0.8fr;
+  grid-template-columns: 1.4fr 0.55fr 0.75fr;
   gap: 8px;
   align-items: center;
   border: 1px solid var(--line);
@@ -397,16 +397,13 @@ textarea:focus {
   text-align: right;
 }
 
-.quote-total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  border-radius: 8px;
+.boq-head {
   background: #eef8f1;
+}
+
+.boq-head strong,
+.boq-head span {
   color: var(--green-dark);
-  padding: 12px;
   font-weight: 850;
 }
 

@@ -68,18 +68,6 @@ const irrigationMethods = {
     mainPipeSize: "50 mm HDPE",
     submainPipeSize: "32 mm HDPE",
     lateralPipeSize: "16 mm dripline",
-    fittingsFactor: 0.08,
-    laborFactor: 0.18,
-    unitPrices: {
-      mainPipePerMeter: 180,
-      submainPipePerMeter: 95,
-      lateralPipePerMeter: 22,
-      emitter: 5,
-      valve: 1200,
-      filter: 8500,
-      fittings: 1,
-      labor: 1,
-    },
   },
   sprinkler: {
     label: "Sprinkler irrigation",
@@ -91,18 +79,6 @@ const irrigationMethods = {
     mainPipeSize: "63 mm HDPE",
     submainPipeSize: "40 mm HDPE",
     lateralPipeSize: "32 mm HDPE",
-    fittingsFactor: 0.1,
-    laborFactor: 0.2,
-    unitPrices: {
-      mainPipePerMeter: 260,
-      submainPipePerMeter: 130,
-      lateralPipePerMeter: 95,
-      sprinkler: 1800,
-      valve: 1800,
-      filter: 9500,
-      fittings: 1,
-      labor: 1,
-    },
   },
   "micro-sprinkler": {
     label: "Micro-sprinkler irrigation",
@@ -114,18 +90,6 @@ const irrigationMethods = {
     mainPipeSize: "50 mm HDPE",
     submainPipeSize: "32 mm HDPE",
     lateralPipeSize: "20 mm PE pipe",
-    fittingsFactor: 0.09,
-    laborFactor: 0.19,
-    unitPrices: {
-      mainPipePerMeter: 180,
-      submainPipePerMeter: 95,
-      lateralPipePerMeter: 35,
-      sprinkler: 350,
-      valve: 1200,
-      filter: 8500,
-      fittings: 1,
-      labor: 1,
-    },
   },
   "hose-basin": {
     label: "Hose / basin irrigation",
@@ -135,18 +99,6 @@ const irrigationMethods = {
     mainPipeSize: "50 mm HDPE",
     submainPipeSize: "32 mm HDPE",
     lateralPipeSize: "25 mm delivery hose",
-    fittingsFactor: 0.07,
-    laborFactor: 0.15,
-    unitPrices: {
-      mainPipePerMeter: 180,
-      submainPipePerMeter: 95,
-      lateralPipePerMeter: 75,
-      hoseSet: 3500,
-      valve: 1200,
-      filter: 6500,
-      fittings: 1,
-      labor: 1,
-    },
   },
 };
 
@@ -180,6 +132,7 @@ const els = {
   detailTitle: document.querySelector("#detailTitle"),
   redoSurveyButton: document.querySelector("#redoSurveyButton"),
   downloadPdfButton: document.querySelector("#downloadPdfButton"),
+  requestQuoteButton: document.querySelector("#requestQuoteButton"),
   surveyDetailContent: document.querySelector("#surveyDetailContent"),
   backToDashboard: document.querySelector("#backToDashboard"),
   stepCounter: document.querySelector("#stepCounter"),
@@ -456,15 +409,17 @@ function renderDesignEngine(design) {
     <ul class="design-list">
       ${design.layout.notes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}
     </ul>
-    <h4>BOQ and quotation</h4>
+    <h4>Required materials</h4>
     <div class="boq-table">
+      <div class="boq-row boq-head">
+        <strong>Material</strong>
+        <span>Unit</span>
+        <span>Quantity</span>
+      </div>
       ${renderBoqRows(design.boq)}
     </div>
-    <div class="quote-total">
-      <span>Estimated total</span>
-      <strong>${formatCurrency(design.quotation.total)}</strong>
-    </div>
-    <p class="help-text">This is a preliminary automatic design estimate from survey data. Final engineering should confirm pressure, available water flow, pump curve, filtration, and current Frasa prices.</p>
+    ${design.quotationRequestedAt ? `<p class="message success">Quotation requested on ${new Date(design.quotationRequestedAt).toLocaleString()}.</p>` : ""}
+    <p class="help-text">This is a preliminary automatic design estimate from survey data. A Frasa engineer should confirm pressure, available water flow, pump curve, filtration, and final quotation.</p>
   `;
 }
 
@@ -472,8 +427,8 @@ function renderBoqRows(items) {
   return items.map((item) => `
     <div class="boq-row">
       <strong>${escapeHtml(item.item)}</strong>
-      <span>${formatNumber(item.quantity)} ${escapeHtml(item.unit)}</span>
-      <span>${formatCurrency(item.total)}</span>
+      <span>${escapeHtml(item.unit)}</span>
+      <span>${formatNumber(item.quantity)}</span>
     </div>
   `).join("");
 }
@@ -509,6 +464,56 @@ function printSelectedSurveyReport() {
   setTimeout(() => reportWindow.print(), 350);
 }
 
+function requestSelectedSurveyQuotation() {
+  const survey = getSelectedSurvey();
+  if (!survey) return;
+  const requestedAt = new Date().toISOString();
+  const surveys = getSurveys();
+  const updatedSurveys = surveys.map((item) => {
+    if (item.id !== survey.id) return item;
+    const results = item.calculations || calculateSurveyResults(item);
+    const design = item.design || generateIrrigationDesign(item, results);
+    return {
+      ...item,
+      design: {
+        ...design,
+        quotationRequestedAt: requestedAt,
+      },
+    };
+  });
+  saveSurveys(updatedSurveys);
+  const updatedSurvey = updatedSurveys.find((item) => item.id === survey.id);
+  renderSurveyDetail(updatedSurvey);
+  window.location.href = buildQuotationMailto(updatedSurvey);
+}
+
+function buildQuotationMailto(survey) {
+  const results = survey.calculations || calculateSurveyResults(survey);
+  const design = survey.design || generateIrrigationDesign(survey, results);
+  const lines = [
+    "Hello Frasa Engineer,",
+    "",
+    "Please prepare a quotation for this irrigation survey.",
+    "",
+    `Farmer: ${survey.client.name || "Not added"}`,
+    `Phone: ${survey.client.phone || "Not added"}`,
+    `Location: ${survey.client.location || "Not added"}`,
+    `Crop: ${survey.client.crop || "Not added"}`,
+    `Irrigation method: ${design.methodLabel}`,
+    `Area: ${Number.isFinite(results.garden.areaSquareMeters) ? `${formatNumber(results.garden.areaSquareMeters)} sq m` : "Not available"}`,
+    `Daily water demand estimate: ${formatNumber(design.waterDemandLitersPerDay)} L/day`,
+    `Zones: ${design.zoneCount}`,
+    "",
+    "Required materials:",
+    ...design.boq.map((item) => `- ${item.item}: ${formatNumber(item.quantity)} ${item.unit}`),
+    "",
+    "Please confirm engineering details, availability, and pricing.",
+  ];
+  const subject = encodeURIComponent(`Quotation request - ${survey.client.name || "Irrigation survey"}`);
+  const body = encodeURIComponent(lines.join("\n"));
+  return `mailto:?subject=${subject}&body=${body}`;
+}
+
 function buildReportHtml(survey) {
   const results = survey.calculations || calculateSurveyResults(survey);
   const design = survey.design || generateIrrigationDesign(survey, results);
@@ -532,7 +537,6 @@ function buildReportHtml(survey) {
           svg { width: 100%; max-width: 520px; border: 1px solid #d8e3dc; border-radius: 8px; }
           .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
           .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #d8e3dc; border-radius: 6px; }
-          .total { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 10px; background: #eef8f1; font-weight: 700; }
           @media print { body { margin: 16mm; } button { display: none; } }
         </style>
       </head>
@@ -610,11 +614,10 @@ function buildReportDesign(design) {
       ${reportRow("Submain line", `${formatNumber(design.layout.submainMeters)} m - ${design.layout.submainPipeSize}`)}
       ${reportRow("Field laterals", `${formatNumber(design.layout.lateralMeters)} m - ${design.layout.lateralPipeSize}`)}
     </div>
-    <h3>BOQ and quotation</h3>
+    <h3>Required materials</h3>
     <div class="grid">
-      ${design.boq.map((item) => reportRow(item.item, `${formatNumber(item.quantity)} ${item.unit} - ${formatCurrency(item.total)}`)).join("")}
+      ${design.boq.map((item) => reportRow(item.item, `${formatNumber(item.quantity)} ${item.unit}`)).join("")}
     </div>
-    <div class="total"><span>Estimated total</span><span>${formatCurrency(design.quotation.total)}</span></div>
   `;
 }
 
@@ -858,7 +861,6 @@ function generateIrrigationDesign(survey, results = calculateSurveyResults(surve
     cropCount,
     zoneCount,
   });
-  const total = boq.reduce((sum, item) => sum + item.total, 0);
 
   return {
     generatedAt: new Date().toISOString(),
@@ -877,11 +879,7 @@ function generateIrrigationDesign(survey, results = calculateSurveyResults(surve
       notes: buildLayoutNotes(methodKey, method, designArea, rowSpacing, zoneCount),
     },
     boq,
-    quotation: {
-      currency: "KES",
-      subtotal: Math.round(total),
-      total: Math.round(total),
-    },
+    quotationRequestedAt: survey.design?.quotationRequestedAt || null,
   };
 }
 
@@ -928,28 +926,19 @@ function estimateCropOrOutletCount(methodKey, method, area, rowSpacing, plantSpa
 }
 
 function buildBoq({ methodKey, method, mainLineMeters, submainMeters, lateralMeters, cropCount, zoneCount }) {
-  const pipeCost = mainLineMeters * method.unitPrices.mainPipePerMeter
-    + submainMeters * method.unitPrices.submainPipePerMeter
-    + lateralMeters * method.unitPrices.lateralPipePerMeter;
   const methodItem = methodKey === "drip"
-    ? { item: "Drip emitters / outlets", quantity: cropCount, unit: "pcs", unitPrice: method.unitPrices.emitter }
+    ? { item: "Drip emitters / outlets", quantity: cropCount, unit: "pcs" }
     : methodKey === "hose-basin"
-      ? { item: "Hose delivery sets", quantity: Math.max(1, Math.ceil(cropCount / 120)), unit: "sets", unitPrice: method.unitPrices.hoseSet }
-      : { item: "Sprinklers / micro-sprinklers", quantity: cropCount, unit: "pcs", unitPrice: method.unitPrices.sprinkler };
-  const items = [
-    { item: method.mainPipeSize, quantity: mainLineMeters, unit: "m", unitPrice: method.unitPrices.mainPipePerMeter },
-    { item: method.submainPipeSize, quantity: submainMeters, unit: "m", unitPrice: method.unitPrices.submainPipePerMeter },
-    { item: method.lateralPipeSize, quantity: lateralMeters, unit: "m", unitPrice: method.unitPrices.lateralPipePerMeter },
-    methodItem,
-    { item: "Control valves", quantity: zoneCount, unit: "pcs", unitPrice: method.unitPrices.valve },
-    { item: "Filter unit", quantity: 1, unit: "pc", unitPrice: method.unitPrices.filter },
-  ].map((item) => ({ ...item, total: Math.round(item.quantity * item.unitPrice) }));
-  const fittings = Math.round((pipeCost + methodItem.quantity * methodItem.unitPrice) * method.fittingsFactor);
-  const labor = Math.round((items.reduce((sum, item) => sum + item.total, 0) + fittings) * method.laborFactor);
+      ? { item: "Hose delivery sets", quantity: Math.max(1, Math.ceil(cropCount / 120)), unit: "sets" }
+      : { item: "Sprinklers / micro-sprinklers", quantity: cropCount, unit: "pcs" };
   return [
-    ...items,
-    { item: "Fittings and connectors allowance", quantity: 1, unit: "allowance", unitPrice: fittings, total: fittings },
-    { item: "Installation labor allowance", quantity: 1, unit: "allowance", unitPrice: labor, total: labor },
+    { item: method.mainPipeSize, quantity: mainLineMeters, unit: "m" },
+    { item: method.submainPipeSize, quantity: submainMeters, unit: "m" },
+    { item: method.lateralPipeSize, quantity: lateralMeters, unit: "m" },
+    methodItem,
+    { item: "Control valves", quantity: zoneCount, unit: "pcs" },
+    { item: "Filter unit", quantity: 1, unit: "pc" },
+    { item: "Fittings and connectors allowance", quantity: 1, unit: "allowance" },
   ];
 }
 
@@ -968,11 +957,6 @@ function buildLayoutNotes(methodKey, method, area, rowSpacing, zoneCount) {
   }
   if (!area) notes.push("Area was not available from GPS/garden size, so quantities may show low or zero until boundary data is captured.");
   return notes;
-}
-
-function formatCurrency(value) {
-  const amount = Number.isFinite(value) ? value : 0;
-  return `KES ${amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 }
 
 function calculateBoundaryMetrics(points) {
@@ -1384,6 +1368,7 @@ els.backFromDetail.addEventListener("click", () => {
 });
 els.redoSurveyButton.addEventListener("click", redoSelectedSurvey);
 els.downloadPdfButton.addEventListener("click", printSelectedSurveyReport);
+els.requestQuoteButton.addEventListener("click", requestSelectedSurveyQuotation);
 els.backToDashboard.addEventListener("click", () => {
   stopBoundaryTracking();
   renderDashboard();
