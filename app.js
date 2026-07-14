@@ -1,680 +1,1415 @@
-const state = {
-  activeTool: "boundary",
-  boundary: [],
-  mainline: [],
-  blocks: [],
-  blockDraft: [],
-  points: {
-    source: null,
-    reservoir: null,
-    pump: null,
-    obstacle: [],
+const appState = {
+  mode: "login",
+  currentUser: null,
+  currentStep: 0,
+  selectedSurveyId: null,
+  trackingWatchId: null,
+  lastBoundaryPoint: null,
+  boundaryRejectedPoints: 0,
+  boundaryPoints: [],
+  gpsPoints: {},
+  capturingPointId: null,
+  captureSampleCount: 0,
+  photos: {},
+};
+
+const stepTitles = [
+  "Client information",
+  "Garden boundary",
+  "Key GPS points",
+  "Photos",
+  "Notes",
+  "Review and save",
+];
+
+const gpsPointTypes = [
+  { id: "waterSource", label: "Water source" },
+  { id: "pumpLocation", label: "Pump location" },
+  { id: "tankLocation", label: "Tank / reservoir location" },
+  { id: "highestPoint", label: "Highest point" },
+  { id: "lowestPoint", label: "Lowest point" },
+  { id: "solarPanel", label: "Solar panel location" },
+  { id: "accessRoad", label: "Access road point" },
+  { id: "otherPoint", label: "Other key point" },
+];
+
+const photoTypes = [
+  { id: "farmOverview", label: "Farm overview photo" },
+  { id: "soil", label: "Soil photo" },
+  { id: "accessRoad", label: "Access road photo" },
+];
+
+const inlinePhotoPointIds = new Set([
+  "waterSource",
+  "pumpLocation",
+  "tankLocation",
+  "highestPoint",
+  "lowestPoint",
+  "solarPanel",
+  "otherPoint",
+]);
+
+const gpsSettings = {
+  maxAccuracyMeters: 15,
+  boundaryMinDistanceMeters: 1,
+  keyPointSampleCount: 7,
+  keyPointTimeoutMs: 30000,
+  maxWalkingSpeedMetersPerSecond: 6,
+};
+
+const irrigationMethods = {
+  drip: {
+    label: "Drip irrigation",
+    cropWaterLitersPerSquareMeterPerDay: 5,
+    emitterSpacingMeters: 0.3,
+    lateralSpacingFallbackMeters: 1,
+    emitterFlowLph: 2,
+    zoneAreaSquareMeters: 500,
+    mainPipeSize: "50 mm HDPE",
+    submainPipeSize: "32 mm HDPE",
+    lateralPipeSize: "16 mm dripline",
+    fittingsFactor: 0.08,
+    laborFactor: 0.18,
+    unitPrices: {
+      mainPipePerMeter: 180,
+      submainPipePerMeter: 95,
+      lateralPipePerMeter: 22,
+      emitter: 5,
+      valve: 1200,
+      filter: 8500,
+      fittings: 1,
+      labor: 1,
+    },
+  },
+  sprinkler: {
+    label: "Sprinkler irrigation",
+    cropWaterLitersPerSquareMeterPerDay: 6,
+    sprinklerSpacingMeters: 12,
+    sprinklerFlowLph: 600,
+    lateralSpacingFallbackMeters: 12,
+    zoneAreaSquareMeters: 1200,
+    mainPipeSize: "63 mm HDPE",
+    submainPipeSize: "40 mm HDPE",
+    lateralPipeSize: "32 mm HDPE",
+    fittingsFactor: 0.1,
+    laborFactor: 0.2,
+    unitPrices: {
+      mainPipePerMeter: 260,
+      submainPipePerMeter: 130,
+      lateralPipePerMeter: 95,
+      sprinkler: 1800,
+      valve: 1800,
+      filter: 9500,
+      fittings: 1,
+      labor: 1,
+    },
+  },
+  "micro-sprinkler": {
+    label: "Micro-sprinkler irrigation",
+    cropWaterLitersPerSquareMeterPerDay: 5.5,
+    sprinklerSpacingMeters: 4,
+    sprinklerFlowLph: 70,
+    lateralSpacingFallbackMeters: 4,
+    zoneAreaSquareMeters: 700,
+    mainPipeSize: "50 mm HDPE",
+    submainPipeSize: "32 mm HDPE",
+    lateralPipeSize: "20 mm PE pipe",
+    fittingsFactor: 0.09,
+    laborFactor: 0.19,
+    unitPrices: {
+      mainPipePerMeter: 180,
+      submainPipePerMeter: 95,
+      lateralPipePerMeter: 35,
+      sprinkler: 350,
+      valve: 1200,
+      filter: 8500,
+      fittings: 1,
+      labor: 1,
+    },
+  },
+  "hose-basin": {
+    label: "Hose / basin irrigation",
+    cropWaterLitersPerSquareMeterPerDay: 7,
+    basinSpacingMeters: 1.5,
+    zoneAreaSquareMeters: 800,
+    mainPipeSize: "50 mm HDPE",
+    submainPipeSize: "32 mm HDPE",
+    lateralPipeSize: "25 mm delivery hose",
+    fittingsFactor: 0.07,
+    laborFactor: 0.15,
+    unitPrices: {
+      mainPipePerMeter: 180,
+      submainPipePerMeter: 95,
+      lateralPipePerMeter: 75,
+      hoseSet: 3500,
+      valve: 1200,
+      filter: 6500,
+      fittings: 1,
+      labor: 1,
+    },
   },
 };
 
-const tracker = {
-  watchId: null,
-  lastPoint: null,
-  captured: 0,
-};
-
-const toolLabels = {
-  boundary: "Field boundary tool",
-  source: "Water source tool",
-  reservoir: "Reservoir tool",
-  pump: "Pump location tool",
-  mainline: "Pipe route tool",
-  block: "Crop block tool",
-  obstacle: "Obstacle tool",
-};
-
-const wizard = [
-  { tool: "boundary", text: "Step 1: walk or tap around the field boundary. Finish the shape when the field is closed." },
-  { tool: "source", text: "Step 2: mark the water source, such as borehole, river intake, dam, or municipal connection." },
-  { tool: "reservoir", text: "Step 3: mark the reservoir, tank, or storage location if the system uses one." },
-  { tool: "pump", text: "Step 4: mark the pump house or proposed pump position." },
-  { tool: "mainline", text: "Step 5: optionally trace the proposed pipe route. If skipped, the app estimates straight-line pipe distance from source to pump, reservoir, and field." },
-  { tool: "block", text: "Step 6: map crop blocks or zones inside the boundary. Finish each block shape." },
-  { tool: "obstacle", text: "Step 7: add obstacles, roads, buildings, and other points the design should avoid." },
-];
-
-const cropDefaults = {
-  tomato: { etc: 5.5, kc: 1.15 },
-  maize: { etc: 4.8, kc: 1.05 },
-  avocado: { etc: 4.2, kc: 0.95 },
-  banana: { etc: 6.2, kc: 1.2 },
-  onion: { etc: 4.4, kc: 1.0 },
-  custom: { etc: 5.0, kc: 1.0 },
-};
-
-const soilFactors = {
-  sand: 1.15,
-  loam: 1,
-  clay: 0.9,
-  silt: 0.95,
-};
+function makeId() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") {
+    return window.crypto.randomUUID();
+  }
+  return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
 
 const els = {
-  mapCanvas: document.querySelector("#mapCanvas"),
-  mapLayers: document.querySelector("#mapLayers"),
-  toolGrid: document.querySelector("#toolGrid"),
-  activeToolLabel: document.querySelector("#activeToolLabel"),
-  finishShape: document.querySelector("#finishShape"),
-  gpsButton: document.querySelector("#gpsButton"),
-  trackButton: document.querySelector("#trackButton"),
-  trackSpacing: document.querySelector("#trackSpacing"),
-  trackStatus: document.querySelector("#trackStatus"),
-  addManualPoint: document.querySelector("#addManualPoint"),
-  latInput: document.querySelector("#latInput"),
-  lngInput: document.querySelector("#lngInput"),
-  elevInput: document.querySelector("#elevInput"),
-  dataList: document.querySelector("#dataList"),
-  wizardPrompt: document.querySelector("#wizardPrompt"),
-  wizardStep: document.querySelector("#wizardStep"),
-  projectName: document.querySelector("#projectName"),
-  cropType: document.querySelector("#cropType"),
-  soilType: document.querySelector("#soilType"),
-  sourceFlow: document.querySelector("#sourceFlow"),
-  runtime: document.querySelector("#runtime"),
-  emitterFlow: document.querySelector("#emitterFlow"),
-  emitterSpacing: document.querySelector("#emitterSpacing"),
+  authView: document.querySelector("#authView"),
+  dashboardView: document.querySelector("#dashboardView"),
+  surveyDetailView: document.querySelector("#surveyDetailView"),
+  surveyView: document.querySelector("#surveyView"),
+  logoutButton: document.querySelector("#logoutButton"),
+  showLogin: document.querySelector("#showLogin"),
+  showSignup: document.querySelector("#showSignup"),
+  authForm: document.querySelector("#authForm"),
+  nameField: document.querySelector("#nameField"),
+  fullName: document.querySelector("#fullName"),
+  loginId: document.querySelector("#loginId"),
+  password: document.querySelector("#password"),
+  authSubmit: document.querySelector("#authSubmit"),
+  authMessage: document.querySelector("#authMessage"),
+  welcomeName: document.querySelector("#welcomeName"),
+  newSurveyButton: document.querySelector("#newSurveyButton"),
+  surveyCount: document.querySelector("#surveyCount"),
+  surveyList: document.querySelector("#surveyList"),
+  backFromDetail: document.querySelector("#backFromDetail"),
+  detailTitle: document.querySelector("#detailTitle"),
+  redoSurveyButton: document.querySelector("#redoSurveyButton"),
+  downloadPdfButton: document.querySelector("#downloadPdfButton"),
+  surveyDetailContent: document.querySelector("#surveyDetailContent"),
+  backToDashboard: document.querySelector("#backToDashboard"),
+  stepCounter: document.querySelector("#stepCounter"),
+  stepTitle: document.querySelector("#stepTitle"),
+  progressBar: document.querySelector("#progressBar"),
+  surveyForm: document.querySelector("#surveyForm"),
+  prevStep: document.querySelector("#prevStep"),
+  nextStep: document.querySelector("#nextStep"),
+  boundaryTrackButton: document.querySelector("#boundaryTrackButton"),
+  boundaryStatus: document.querySelector("#boundaryStatus"),
+  boundaryPreview: document.querySelector("#boundaryPreview"),
+  clientName: document.querySelector("#clientName"),
+  clientPhone: document.querySelector("#clientPhone"),
+  farmLocation: document.querySelector("#farmLocation"),
+  mainCrop: document.querySelector("#mainCrop"),
+  irrigationMethod: document.querySelector("#irrigationMethod"),
+  gardenSize: document.querySelector("#gardenSize"),
+  gpsPointList: document.querySelector("#gpsPointList"),
+  photoList: document.querySelector("#photoList"),
+  clientInfoMessage: document.querySelector("#clientInfoMessage"),
   rowSpacing: document.querySelector("#rowSpacing"),
-  irrigationType: document.querySelector("#irrigationType"),
-  areaMetric: document.querySelector("#areaMetric"),
-  pipeMetric: document.querySelector("#pipeMetric"),
-  zoneMetric: document.querySelector("#zoneMetric"),
-  designSummary: document.querySelector("#designSummary"),
-  pumpSummary: document.querySelector("#pumpSummary"),
-  boqList: document.querySelector("#boqList"),
-  mapTitle: document.querySelector("#mapTitle"),
-  loadDemo: document.querySelector("#loadDemo"),
-  clearData: document.querySelector("#clearData"),
-  exportJson: document.querySelector("#exportJson"),
-  exportCsv: document.querySelector("#exportCsv"),
+  plantSpacing: document.querySelector("#plantSpacing"),
+  generalNotes: document.querySelector("#generalNotes"),
+  staffNotes: document.querySelector("#staffNotes"),
+  reviewSummary: document.querySelector("#reviewSummary"),
+  saveSurveyButton: document.querySelector("#saveSurveyButton"),
+  saveMessage: document.querySelector("#saveMessage"),
 };
 
-function toNumber(value, fallback = 0) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+function getUsers() {
+  return JSON.parse(localStorage.getItem("frasaSurveyUsers") || "[]");
 }
 
-function point(lat, lng, elevation = null) {
-  return {
-    lat: Number(lat),
-    lng: Number(lng),
-    elevation: elevation === "" || elevation === null || Number.isNaN(Number(elevation)) ? null : Number(elevation),
-    id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
-  };
+function saveUsers(users) {
+  localStorage.setItem("frasaSurveyUsers", JSON.stringify(users));
 }
 
-function getBounds() {
-  const allPoints = [
-    ...state.boundary,
-    ...state.mainline,
-    ...state.blockDraft,
-    ...state.blocks.flat(),
-    ...Object.values(state.points).flat().filter(Boolean),
-  ];
-
-  if (!allPoints.length) {
-    return { minLat: -1.295, maxLat: -1.285, minLng: 36.815, maxLng: 36.829 };
-  }
-
-  const lats = allPoints.map((p) => p.lat);
-  const lngs = allPoints.map((p) => p.lng);
-  const latPad = Math.max((Math.max(...lats) - Math.min(...lats)) * 0.18, 0.0008);
-  const lngPad = Math.max((Math.max(...lngs) - Math.min(...lngs)) * 0.18, 0.0008);
-  return {
-    minLat: Math.min(...lats) - latPad,
-    maxLat: Math.max(...lats) + latPad,
-    minLng: Math.min(...lngs) - lngPad,
-    maxLng: Math.max(...lngs) + lngPad,
-  };
+function getSurveys() {
+  return JSON.parse(localStorage.getItem("frasaSurveys") || "[]");
 }
 
-function project(p) {
-  const bounds = getBounds();
-  const width = 1000;
-  const height = 680;
-  const x = ((p.lng - bounds.minLng) / (bounds.maxLng - bounds.minLng || 1)) * width;
-  const y = height - ((p.lat - bounds.minLat) / (bounds.maxLat - bounds.minLat || 1)) * height;
-  return { x, y };
+function saveSurveys(surveys) {
+  localStorage.setItem("frasaSurveys", JSON.stringify(surveys));
 }
 
-function unproject(x, y) {
-  const bounds = getBounds();
-  const lat = bounds.minLat + ((680 - y) / 680) * (bounds.maxLat - bounds.minLat);
-  const lng = bounds.minLng + (x / 1000) * (bounds.maxLng - bounds.minLng);
-  return point(lat, lng, null);
+function estimateStorageSize(value) {
+  return Math.round(JSON.stringify(value).length / 1024);
 }
 
-function haversine(a, b) {
-  const radius = 6371000;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const lat1 = (a.lat * Math.PI) / 180;
-  const lat2 = (b.lat * Math.PI) / 180;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return 2 * radius * Math.asin(Math.sqrt(h));
+function setMessage(element, text, type = "") {
+  element.textContent = text;
+  element.className = `message ${type}`;
 }
 
-function pathLength(points) {
-  return points.slice(1).reduce((sum, p, index) => sum + haversine(points[index], p), 0);
+function showView(name) {
+  [els.authView, els.dashboardView, els.surveyDetailView, els.surveyView].forEach((view) => view.classList.remove("active"));
+  document.querySelector(`#${name}`).classList.add("active");
+  els.logoutButton.classList.toggle("hidden", name === "authView");
 }
 
-function getPolygonCentroid(points) {
-  if (!points.length) return null;
-  const sums = points.reduce((acc, p) => ({ lat: acc.lat + p.lat, lng: acc.lng + p.lng }), { lat: 0, lng: 0 });
-  return point(sums.lat / points.length, sums.lng / points.length, null);
+function setAuthMode(mode) {
+  appState.mode = mode;
+  const isSignup = mode === "signup";
+  els.showLogin.classList.toggle("active", !isSignup);
+  els.showSignup.classList.toggle("active", isSignup);
+  els.nameField.classList.toggle("hidden", !isSignup);
+  els.authSubmit.textContent = isSignup ? "Create account" : "Log in";
+  els.password.autocomplete = isSignup ? "new-password" : "current-password";
+  setMessage(els.authMessage, "");
 }
 
-function getNearestPoint(origin, points) {
-  if (!origin || !points.length) return null;
-  return points.reduce((nearest, candidate) => {
-    if (!nearest) return candidate;
-    return haversine(origin, candidate) < haversine(origin, nearest) ? candidate : nearest;
-  }, null);
-}
+function handleAuth(event) {
+  event.preventDefault();
+  const loginId = els.loginId.value.trim().toLowerCase();
+  const password = els.password.value;
+  const users = getUsers();
 
-function getInferredPipeRoute() {
-  const assets = [
-    state.points.source ? { label: "Source", point: state.points.source } : null,
-    state.points.pump ? { label: "Pump", point: state.points.pump } : null,
-    state.points.reservoir ? { label: "Reservoir", point: state.points.reservoir } : null,
-  ].filter(Boolean);
-  const lastAsset = assets[assets.length - 1]?.point;
-  const fieldPoint = state.boundary.length ? getNearestPoint(lastAsset || getPolygonCentroid(state.boundary), state.boundary) : null;
-  const route = [...assets];
-
-  if (fieldPoint) {
-    const alreadyIncluded = route.some((item) => haversine(item.point, fieldPoint) < 0.1);
-    if (!alreadyIncluded) route.push({ label: "Field", point: fieldPoint });
-  }
-
-  const routePoints = route.map((item) => item.point);
-  const segments = route.slice(1).map((item, index) => ({
-    label: `${route[index].label} to ${item.label}`,
-    length: haversine(route[index].point, item.point),
-  }));
-
-  return {
-    mode: state.mainline.length >= 2 ? "traced" : "estimated",
-    points: state.mainline.length >= 2 ? state.mainline : routePoints,
-    length: state.mainline.length >= 2 ? pathLength(state.mainline) : pathLength(routePoints),
-    segments,
-  };
-}
-
-function polygonArea(points) {
-  if (points.length < 3) return 0;
-  const meanLat = points.reduce((sum, p) => sum + p.lat, 0) / points.length;
-  const metersPerDegLat = 111132;
-  const metersPerDegLng = 111320 * Math.cos((meanLat * Math.PI) / 180);
-  const projected = points.map((p) => ({ x: p.lng * metersPerDegLng, y: p.lat * metersPerDegLat }));
-  const area = projected.reduce((sum, p, index) => {
-    const next = projected[(index + 1) % projected.length];
-    return sum + p.x * next.y - next.x * p.y;
-  }, 0);
-  return Math.abs(area / 2);
-}
-
-function setTool(tool) {
-  if (tracker.watchId !== null && !canTrackTool(tool)) {
-    stopTracking("Tracking stopped because this tool captures single points.");
-  }
-  state.activeTool = tool;
-  document.querySelectorAll(".tool-button").forEach((button) => {
-    button.classList.toggle("active", button.dataset.tool === tool);
-  });
-  els.activeToolLabel.textContent = toolLabels[tool];
-  updateWizard();
-}
-
-function canTrackTool(tool) {
-  return ["boundary", "mainline", "block"].includes(tool);
-}
-
-function addSurveyPoint(p) {
-  if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return;
-
-  if (state.activeTool === "boundary") state.boundary.push(p);
-  if (state.activeTool === "mainline") state.mainline.push(p);
-  if (state.activeTool === "block") state.blockDraft.push(p);
-  if (["source", "reservoir", "pump"].includes(state.activeTool)) state.points[state.activeTool] = p;
-  if (state.activeTool === "obstacle") state.points.obstacle.push(p);
-
-  render();
-}
-
-function addTrackedPoint(position) {
-  const altitude = position.coords.altitude === null ? null : position.coords.altitude;
-  const nextPoint = point(position.coords.latitude, position.coords.longitude, altitude);
-  const minDistance = Math.max(toNumber(els.trackSpacing.value, 5), 1);
-  const distance = tracker.lastPoint ? haversine(tracker.lastPoint, nextPoint) : Infinity;
-
-  if (distance < minDistance) {
-    updateTrackStatus(`Tracking ${toolLabels[state.activeTool].toLowerCase()}: waiting for ${minDistance} m movement`);
+  if (appState.mode === "signup") {
+    const fullName = els.fullName.value.trim();
+    if (!fullName || !loginId || !password) {
+      setMessage(els.authMessage, "Please fill all account fields.", "error");
+      return;
+    }
+    if (users.some((user) => user.loginId === loginId)) {
+      setMessage(els.authMessage, "This account already exists. Log in instead.", "error");
+      return;
+    }
+    const user = { id: makeId(), fullName, loginId, password };
+    saveUsers([...users, user]);
+    loginUser(user);
     return;
   }
 
-  tracker.lastPoint = nextPoint;
-  tracker.captured += 1;
-  addSurveyPoint(nextPoint);
-  updateTrackStatus(`Tracking ${toolLabels[state.activeTool].toLowerCase()}: ${tracker.captured} points saved`);
-}
-
-function updateTrackStatus(message) {
-  els.trackStatus.textContent = message;
-}
-
-function startTracking() {
-  if (!navigator.geolocation) {
-    alert("GPS tracking is not available in this browser. Use manual entry or map taps instead.");
+  const user = users.find((item) => item.loginId === loginId && item.password === password);
+  if (!user) {
+    setMessage(els.authMessage, "Account not found or password is incorrect.", "error");
     return;
   }
-
-  if (!canTrackTool(state.activeTool)) {
-    alert("GPS tracking is for field boundaries, pipe routes, and crop blocks. Use current GPS for single-point features.");
-    return;
-  }
-
-  tracker.lastPoint = null;
-  tracker.captured = 0;
-  tracker.watchId = navigator.geolocation.watchPosition(
-    addTrackedPoint,
-    () => {
-      stopTracking("GPS tracking stopped. Location permission was denied or the signal was unavailable.");
-    },
-    { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
-  );
-
-  els.trackButton.textContent = "Stop GPS track";
-  els.trackButton.classList.add("tracking");
-  updateTrackStatus(`Tracking ${toolLabels[state.activeTool].toLowerCase()}: waiting for GPS fix`);
+  loginUser(user);
 }
 
-function stopTracking(message = "Tracking is off") {
-  if (tracker.watchId !== null && navigator.geolocation) {
-    navigator.geolocation.clearWatch(tracker.watchId);
-  }
-  tracker.watchId = null;
-  tracker.lastPoint = null;
-  els.trackButton.textContent = "Start GPS track";
-  els.trackButton.classList.remove("tracking");
-  updateTrackStatus(message);
+function loginUser(user) {
+  appState.currentUser = user;
+  sessionStorage.setItem("frasaCurrentUserId", user.id);
+  els.authForm.reset();
+  renderDashboard();
+  showView("dashboardView");
 }
 
-function toggleTracking() {
-  if (tracker.watchId === null) {
-    startTracking();
-  } else {
-    stopTracking(`Tracking saved ${tracker.captured} points`);
+function logout() {
+  stopBoundaryTracking();
+  appState.currentUser = null;
+  sessionStorage.removeItem("frasaCurrentUserId");
+  showView("authView");
+}
+
+function restoreSession() {
+  const userId = sessionStorage.getItem("frasaCurrentUserId");
+  const user = getUsers().find((item) => item.id === userId);
+  if (user) {
+    appState.currentUser = user;
+    renderDashboard();
+    showView("dashboardView");
   }
 }
 
-function finishShape() {
-  if (tracker.watchId !== null) {
-    stopTracking(`Tracking saved ${tracker.captured} points`);
-  }
-  if (state.activeTool === "block" && state.blockDraft.length >= 3) {
-    state.blocks.push([...state.blockDraft]);
-    state.blockDraft = [];
-  }
-  if (state.activeTool === "boundary" && state.boundary.length >= 3) {
-    const nextStep = wizard.find((step) => step.tool === "source");
-    setTool(nextStep.tool);
-  }
-  render();
+function renderDashboard() {
+  const user = appState.currentUser;
+  els.welcomeName.textContent = user ? `Hello, ${user.fullName}` : "Ready for field work";
+  const surveys = getSurveys().filter((survey) => survey.createdBy === user?.id);
+  els.surveyCount.textContent = surveys.length;
+  els.surveyList.innerHTML = surveys.length
+    ? surveys.map((survey) => `
+      <div class="survey-item">
+        <strong>${escapeHtml(survey.client.name || "Unnamed client")}</strong>
+        <span>${escapeHtml(survey.client.location || "Location not added")} - ${new Date(survey.createdAt).toLocaleString()}</span>
+        <span>${survey.boundary.length} boundary points - ${Object.keys(survey.gpsPoints).length} GPS points</span>
+        <button class="ghost-button wide" type="button" data-view-survey="${survey.id}">View survey</button>
+      </div>
+    `).join("")
+    : `<div class="survey-item"><strong>No saved surveys yet</strong><span>Tap New Survey to start the first one.</span></div>`;
 }
 
-function linePoints(points) {
-  return points.map((p) => {
-    const projected = project(p);
-    return `${projected.x},${projected.y}`;
-  }).join(" ");
+function getSelectedSurvey() {
+  return getSurveys().find((survey) => survey.id === appState.selectedSurveyId);
 }
 
-function drawPolygon(points, className, fill, stroke) {
-  if (points.length < 2) return "";
-  const opacity = points.length >= 3 ? 0.22 : 0;
-  return `<polygon points="${linePoints(points)}" fill="${fill}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="4" stroke-linejoin="round" />`;
+function viewSurvey(id) {
+  appState.selectedSurveyId = id;
+  const survey = getSelectedSurvey();
+  if (!survey) return;
+  els.detailTitle.textContent = survey.client.name || "Survey details";
+  renderSurveyDetail(survey);
+  showView("surveyDetailView");
 }
 
-function drawPath(points, stroke, width = 5) {
-  if (points.length < 2) return "";
-  return `<polyline points="${linePoints(points)}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" />`;
+function renderSurveyDetail(survey) {
+  const results = survey.calculations || calculateSurveyResults(survey);
+  els.surveyDetailContent.innerHTML = `
+    <section class="card detail-card">
+      <h3>Client / farmer</h3>
+      <div class="detail-grid">
+        ${detailRow("Name", survey.client.name)}
+        ${detailRow("Phone", survey.client.phone)}
+        ${detailRow("Location", survey.client.location)}
+        ${detailRow("Crop", survey.client.crop)}
+        ${detailRow("Irrigation method", getIrrigationMethodLabel(survey.client.irrigationMethod))}
+        ${detailRow("Row spacing", survey.client.rowSpacing)}
+        ${detailRow("Plant spacing", survey.client.plantSpacing)}
+        ${detailRow("Garden size", survey.client.gardenSize)}
+        ${detailRow("Saved", new Date(survey.createdAt).toLocaleString())}
+      </div>
+    </section>
+    <section class="card detail-card">
+      <h3>Survey Results</h3>
+      ${renderSurveyResults(results)}
+    </section>
+    <section class="card detail-card">
+      <h3>Automatic Irrigation Design</h3>
+      ${renderDesignEngine(survey.design || generateIrrigationDesign(survey, results))}
+    </section>
+    <section class="card detail-card">
+      <h3>Boundary</h3>
+      <p class="help-text">${survey.boundary.length} GPS boundary points captured.</p>
+      <div class="mini-map">
+        <svg viewBox="0 0 320 220" role="img" aria-label="Saved boundary preview">${drawBoundaryPreview(survey.boundary)}</svg>
+      </div>
+    </section>
+    <section class="card detail-card">
+      <h3>GPS points</h3>
+      <div class="detail-list">
+        ${gpsPointTypes.map((item) => savedGpsRow(item, survey.gpsPoints[item.id])).join("")}
+      </div>
+    </section>
+    <section class="card detail-card">
+      <h3>Photos</h3>
+      ${renderSavedPhotos(survey.photos)}
+    </section>
+    <section class="card detail-card">
+      <h3>Notes</h3>
+      ${detailRow("General notes", survey.notes.general)}
+      ${detailRow("Staff recommendation", survey.notes.staff)}
+    </section>
+  `;
 }
 
-function drawDashedPath(points, stroke, width = 5) {
-  if (points.length < 2) return "";
-  return `<polyline points="${linePoints(points)}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 12" opacity="0.72" />`;
+function detailRow(label, value) {
+  return `<div class="detail-row"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(value || "Not added")}</span></div>`;
 }
 
-function drawMarker(p, label, color) {
-  const { x, y } = project(p);
-  const elevation = p.elevation !== null ? `${Math.round(p.elevation)}m` : "";
+function resultRow(label, value, unit = "") {
+  const shown = Number.isFinite(value) ? `${formatNumber(value)}${unit ? ` ${unit}` : ""}` : "Not available";
+  return `<div class="result-row"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(shown)}</span></div>`;
+}
+
+function getIrrigationMethodLabel(method) {
+  return irrigationMethods[method]?.label || irrigationMethods.drip.label;
+}
+
+function renderSurveyResults(results) {
   return `
-    <g>
-      <circle cx="${x}" cy="${y}" r="11" fill="${color}" stroke="white" stroke-width="4" />
-      <text x="${x + 15}" y="${y - 7}" class="point-label" fill="#17211b" font-size="18">${label}</text>
-      <text x="${x + 15}" y="${y + 13}" class="point-label" fill="#66736b" font-size="13">${elevation}</text>
-    </g>
+    <div class="result-panel">
+      <div>
+        <h4>Garden size</h4>
+        <div class="result-grid">
+          ${resultRow("Area", results.garden.areaSquareMeters, "sq m")}
+          ${resultRow("Area", results.garden.areaAcres, "acres")}
+          ${resultRow("Area", results.garden.areaHectares, "ha")}
+          ${resultRow("Boundary perimeter", results.garden.perimeterMeters, "m")}
+        </div>
+      </div>
+      <div>
+        <h4>Pipe distance checks</h4>
+        <div class="result-grid">
+          ${resultRow("Water source to pump", results.distances.waterSourceToPump, "m")}
+          ${resultRow("Pump to tank / reservoir", results.distances.pumpToTank, "m")}
+          ${resultRow("Tank / reservoir to garden", results.distances.tankToGarden, "m")}
+          ${resultRow("Water source directly to garden", results.distances.waterSourceToGarden, "m")}
+        </div>
+      </div>
+      <div>
+        <h4>Elevation checks</h4>
+        <div class="result-grid">
+          ${resultRow("Water source elevation", results.elevations.waterSource, "m")}
+          ${resultRow("Pump elevation", results.elevations.pumpLocation, "m")}
+          ${resultRow("Tank / reservoir elevation", results.elevations.tankLocation, "m")}
+          ${resultRow("Highest point elevation", results.elevations.highestPoint, "m")}
+          ${resultRow("Lowest point elevation", results.elevations.lowestPoint, "m")}
+          ${resultRow("Water source to pump change", results.elevationDifferences.waterSourceToPump, "m")}
+          ${resultRow("Pump to tank change", results.elevationDifferences.pumpToTank, "m")}
+          ${resultRow("Tank to highest point change", results.elevationDifferences.tankToHighestPoint, "m")}
+          ${resultRow("Tank to lowest point change", results.elevationDifferences.tankToLowestPoint, "m")}
+          ${resultRow("Highest to lowest difference", results.elevationDifferences.highestToLowest, "m")}
+        </div>
+      </div>
+    </div>
+    <p class="help-text">Distances are calculated from captured GPS points. Garden distances use the nearest captured boundary point.</p>
   `;
 }
 
-function renderMap() {
-  const blockShapes = state.blocks.map((block) => drawPolygon(block, "block", "#6e57a8", "#6e57a8")).join("");
-  const obstacleMarkers = state.points.obstacle.map((p, index) => drawMarker(p, `Obstacle ${index + 1}`, "#c85446")).join("");
-  const pipeRoute = getInferredPipeRoute();
-  const assets = [
-    state.points.source ? drawMarker(state.points.source, "Water source", "#d69b2d") : "",
-    state.points.reservoir ? drawMarker(state.points.reservoir, "Reservoir", "#2473a6") : "",
-    state.points.pump ? drawMarker(state.points.pump, "Pump", "#1d7c49") : "",
-    obstacleMarkers,
-  ].join("");
-
-  const pointDots = [...state.boundary, ...state.mainline, ...state.blockDraft].map((p) => {
-    const { x, y } = project(p);
-    return `<circle cx="${x}" cy="${y}" r="5" fill="#17211b" opacity="0.65" />`;
-  }).join("");
-
-  els.mapLayers.innerHTML = `
-    ${drawPolygon(state.boundary, "boundary", "#1d7c49", "#1d7c49")}
-    ${blockShapes}
-    ${drawPolygon(state.blockDraft, "block-draft", "#6e57a8", "#6e57a8")}
-    ${state.mainline.length >= 2 ? drawPath(state.mainline, "#2473a6", 7) : drawDashedPath(pipeRoute.points, "#2473a6", 6)}
-    ${assets}
-    ${pointDots}
+function renderDesignEngine(design) {
+  return `
+    <div class="design-summary">
+      <div class="result-grid">
+        ${detailRow("Method", design.methodLabel)}
+        ${detailRow("Estimated daily crop water", `${formatNumber(design.waterDemandLitersPerDay)} L/day`)}
+        ${detailRow("Estimated zones", design.zoneCount)}
+        ${detailRow("Main line", `${formatNumber(design.layout.mainLineMeters)} m - ${design.layout.mainPipeSize}`)}
+        ${detailRow("Submain line", `${formatNumber(design.layout.submainMeters)} m - ${design.layout.submainPipeSize}`)}
+        ${detailRow("Field laterals", `${formatNumber(design.layout.lateralMeters)} m - ${design.layout.lateralPipeSize}`)}
+      </div>
+    </div>
+    <h4>Layout notes</h4>
+    <ul class="design-list">
+      ${design.layout.notes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}
+    </ul>
+    <h4>BOQ and quotation</h4>
+    <div class="boq-table">
+      ${renderBoqRows(design.boq)}
+    </div>
+    <div class="quote-total">
+      <span>Estimated total</span>
+      <strong>${formatCurrency(design.quotation.total)}</strong>
+    </div>
+    <p class="help-text">This is a preliminary automatic design estimate from survey data. Final engineering should confirm pressure, available water flow, pump curve, filtration, and current Frasa prices.</p>
   `;
 }
 
-function getDesign() {
-  const areaM2 = polygonArea(state.boundary);
-  const areaHa = areaM2 / 10000;
-  const pipeRoute = getInferredPipeRoute();
-  const mainlineLength = pipeRoute.length;
-  const crop = cropDefaults[els.cropType.value] || cropDefaults.custom;
-  const soilFactor = soilFactors[els.soilType.value] || 1;
-  const dailyWaterM3 = areaM2 * (crop.etc / 1000) * soilFactor;
-  const sourceFlow = Math.max(toNumber(els.sourceFlow.value, 0), 0);
-  const runtime = Math.max(toNumber(els.runtime.value, 1), 1);
-  const targetFlow = dailyWaterM3 / runtime;
-  const practicalZoneFlow = Math.max(Math.min(sourceFlow || targetFlow, 18), 1);
-  const zones = areaM2 > 0 ? Math.max(1, Math.ceil(targetFlow / practicalZoneFlow)) : 0;
-  const zoneFlow = zones > 0 ? targetFlow / zones : 0;
-  const rowSpacing = Math.max(toNumber(els.rowSpacing.value, 1.2), 0.1);
-  const emitterSpacing = Math.max(toNumber(els.emitterSpacing.value, 0.3), 0.1);
-  const lateralLength = areaM2 > 0 ? areaM2 / rowSpacing : 0;
-  const emitterCount = Math.ceil(lateralLength / emitterSpacing);
-  const source = state.points.source;
-  const pump = state.points.pump;
-  const reservoir = state.points.reservoir;
-  const elevations = [source, pump, reservoir, ...state.boundary].filter((p) => p && p.elevation !== null);
-  const minElev = elevations.length ? Math.min(...elevations.map((p) => p.elevation)) : 0;
-  const maxElev = elevations.length ? Math.max(...elevations.map((p) => p.elevation)) : 0;
-  const staticHead = Math.max(maxElev - minElev, 0);
-  const operatingPressure = els.irrigationType.value === "sprinkler" ? 30 : els.irrigationType.value === "micro" ? 20 : 12;
-  const frictionHead = mainlineLength * 0.025 + zones * 1.5;
-  const filterLoss = 5;
-  const totalHead = staticHead + operatingPressure + frictionHead + filterLoss;
-  const pumpKw = zoneFlow > 0 ? (zoneFlow * totalHead * 9.81) / (3600 * 0.62) : 0;
-  const reservoirM3 = dailyWaterM3 * 1.25;
-  const pipeSize = choosePipe(zoneFlow, mainlineLength);
-
-  return {
-    areaM2,
-    areaHa,
-    mainlineLength,
-    pipeRouteMode: pipeRoute.mode,
-    pipeRouteSegments: pipeRoute.segments,
-    dailyWaterM3,
-    sourceFlow,
-    targetFlow,
-    zones,
-    zoneFlow,
-    lateralLength,
-    emitterCount,
-    staticHead,
-    operatingPressure,
-    frictionHead,
-    totalHead,
-    pumpKw,
-    reservoirM3,
-    pipeSize,
-  };
-}
-
-function choosePipe(flowM3Hr, lengthM) {
-  if (flowM3Hr <= 4) return lengthM > 120 ? "50 mm HDPE" : "40 mm HDPE";
-  if (flowM3Hr <= 9) return lengthM > 180 ? "75 mm HDPE" : "63 mm HDPE";
-  if (flowM3Hr <= 18) return lengthM > 220 ? "90 mm HDPE" : "75 mm HDPE";
-  return "110 mm HDPE";
-}
-
-function row(label, value) {
-  return `<div class="summary-row"><span>${label}</span><strong>${value}</strong></div>`;
-}
-
-function renderResults() {
-  const design = getDesign();
-  els.areaMetric.textContent = `${design.areaHa.toFixed(2)} ha`;
-  els.pipeMetric.textContent = `${Math.round(design.mainlineLength)} m`;
-  els.zoneMetric.textContent = `${design.zones}`;
-  const segmentRows = design.pipeRouteMode === "estimated"
-    ? design.pipeRouteSegments.map((segment) => row(segment.label, `${Math.round(segment.length)} m`))
-    : [];
-
-  els.designSummary.innerHTML = [
-    row("Irrigated area", `${design.areaM2.toLocaleString(undefined, { maximumFractionDigits: 0 })} m²`),
-    row("Pipe route source", design.pipeRouteMode === "traced" ? "Traced route" : "Estimated straight-line"),
-    row("Daily crop water demand", `${design.dailyWaterM3.toFixed(1)} m³/day`),
-    row("Required design flow", `${design.targetFlow.toFixed(1)} m³/hr`),
-    row("Recommended zones", `${design.zones}`),
-    row("Flow per zone", `${design.zoneFlow.toFixed(1)} m³/hr`),
-    row("Estimated lateral length", `${Math.round(design.lateralLength)} m`),
-    row("Estimated emitters", `${design.emitterCount.toLocaleString()}`),
-  ].join("");
-
-  els.pumpSummary.innerHTML = [
-    row("Mainline pipe", design.pipeSize),
-    row("Pipe route basis", design.pipeRouteMode === "traced" ? "Measured traced path" : "Straight-line estimate"),
-    ...segmentRows,
-    row("Static head", `${design.staticHead.toFixed(1)} m`),
-    row("Operating pressure head", `${design.operatingPressure.toFixed(0)} m`),
-    row("Friction and fittings allowance", `${design.frictionHead.toFixed(1)} m`),
-    row("Total dynamic head", `${design.totalHead.toFixed(1)} m`),
-    row("Pump duty", `${design.zoneFlow.toFixed(1)} m³/hr @ ${design.totalHead.toFixed(0)} m`),
-    row("Estimated motor power", `${design.pumpKw.toFixed(1)} kW`),
-  ].join("");
-
-  const boq = getBoq(design);
-  els.boqList.innerHTML = boq.map((item) => `
+function renderBoqRows(items) {
+  return items.map((item) => `
     <div class="boq-row">
-      <span>${item.item}</span>
-      <strong>${item.quantity}</strong>
+      <strong>${escapeHtml(item.item)}</strong>
+      <span>${formatNumber(item.quantity)} ${escapeHtml(item.unit)}</span>
+      <span>${formatCurrency(item.total)}</span>
     </div>
   `).join("");
 }
 
-function getBoq(design) {
-  return [
-    { item: design.pipeSize, quantity: `${Math.ceil(design.mainlineLength * 1.05)} m` },
-    { item: "Drip laterals", quantity: `${Math.ceil(design.lateralLength * 1.08)} m` },
-    { item: "Emitters", quantity: `${design.emitterCount.toLocaleString()} pcs` },
-    { item: "Control valves", quantity: `${design.zones} pcs` },
-    { item: "Screen/disc filter", quantity: `${Math.max(1, Math.ceil(design.zoneFlow / 15))} set` },
-    { item: "Reservoir storage", quantity: `${design.reservoirM3.toFixed(0)} m³` },
-    { item: "Pump", quantity: `${design.zoneFlow.toFixed(1)} m³/hr @ ${design.totalHead.toFixed(0)} m` },
-  ];
+function redoSelectedSurvey() {
+  const survey = getSelectedSurvey();
+  if (!survey) return;
+  appState.selectedSurveyId = null;
+  startNewSurvey();
+  els.clientName.value = survey.client.name || "";
+  els.clientPhone.value = survey.client.phone || "";
+  els.farmLocation.value = survey.client.location || "";
+  els.mainCrop.value = survey.client.crop || "";
+  els.irrigationMethod.value = survey.client.irrigationMethod || "drip";
+  els.rowSpacing.value = survey.client.rowSpacing || "";
+  els.plantSpacing.value = survey.client.plantSpacing || "";
+  els.gardenSize.value = survey.client.gardenSize || "";
+  setMessage(els.clientInfoMessage, "Farmer details copied. Capture the boundary and GPS points again.", "success");
 }
 
-function renderDataList() {
-  const entries = [];
-  if (state.boundary.length) entries.push(["Field boundary", `${state.boundary.length} GPS points`]);
-  if (state.points.source) entries.push(["Water source", formatPoint(state.points.source)]);
-  if (state.points.reservoir) entries.push(["Reservoir", formatPoint(state.points.reservoir)]);
-  if (state.points.pump) entries.push(["Pump", formatPoint(state.points.pump)]);
-  if (state.mainline.length) {
-    entries.push(["Pipe route", `${state.mainline.length} points, ${Math.round(pathLength(state.mainline))} m`]);
-  } else {
-    const inferredRoute = getInferredPipeRoute();
-    if (inferredRoute.length > 0) entries.push(["Pipe route", `Not traced; estimating ${Math.round(inferredRoute.length)} m straight-line`]);
-  }
-  if (state.blocks.length || state.blockDraft.length) entries.push(["Crop blocks", `${state.blocks.length} finished, ${state.blockDraft.length} draft points`]);
-  if (state.points.obstacle.length) entries.push(["Obstacles", `${state.points.obstacle.length} points`]);
-  els.dataList.innerHTML = entries.length
-    ? entries.map(([title, detail]) => `<div class="data-item"><strong>${title}</strong><span>${detail}</span></div>`).join("")
-    : `<div class="data-item"><strong>No field data yet</strong><span>Start by mapping the field boundary.</span></div>`;
-}
-
-function formatPoint(p) {
-  const elevation = p.elevation !== null ? `, ${p.elevation.toFixed(1)} m` : "";
-  return `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}${elevation}`;
-}
-
-function updateWizard() {
-  const index = Math.max(0, wizard.findIndex((step) => step.tool === state.activeTool));
-  els.wizardStep.textContent = `${index + 1} / ${wizard.length}`;
-  els.wizardPrompt.textContent = wizard[index].text;
-}
-
-function render() {
-  els.mapTitle.textContent = els.projectName.value || "Untitled irrigation survey";
-  renderMap();
-  renderDataList();
-  renderResults();
-}
-
-function download(filename, content, type) {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-function exportProject() {
-  const payload = {
-    project: {
-      name: els.projectName.value,
-      crop: els.cropType.value,
-      soil: els.soilType.value,
-      irrigationType: els.irrigationType.value,
-      sourceFlowM3Hr: toNumber(els.sourceFlow.value),
-      dailyRuntimeHr: toNumber(els.runtime.value),
-      emitterFlowLHr: toNumber(els.emitterFlow.value),
-      emitterSpacingM: toNumber(els.emitterSpacing.value),
-      rowSpacingM: toNumber(els.rowSpacing.value),
-    },
-    survey: state,
-    engineering: getDesign(),
-    boq: getBoq(getDesign()),
-  };
-  download("irrigation-field-design.json", JSON.stringify(payload, null, 2), "application/json");
-}
-
-function exportBoq() {
-  const design = getDesign();
-  const rows = [
-    ["Project", els.projectName.value],
-    ["Area ha", design.areaHa.toFixed(3)],
-    ["Pump duty", `${design.zoneFlow.toFixed(1)} m3/hr @ ${design.totalHead.toFixed(0)} m`],
-    [],
-    ["Item", "Quantity"],
-    ...getBoq(design).map((item) => [item.item, item.quantity]),
-  ];
-  download("irrigation-bill-of-quantities.csv", rows.map((row) => row.map((cell) => `"${cell ?? ""}"`).join(",")).join("\n"), "text/csv");
-}
-
-function loadDemo() {
-  state.boundary = [
-    point(-1.2898, 36.8182, 1617),
-    point(-1.2876, 36.8219, 1621),
-    point(-1.2891, 36.8258, 1624),
-    point(-1.2923, 36.8244, 1628),
-    point(-1.2927, 36.8199, 1622),
-  ];
-  state.mainline = [
-    point(-1.2935, 36.8175, 1614),
-    point(-1.2927, 36.8199, 1622),
-    point(-1.2910, 36.8218, 1624),
-    point(-1.2891, 36.8250, 1624),
-  ];
-  state.blocks = [
-    [point(-1.2902, 36.8196), point(-1.2887, 36.8219), point(-1.2896, 36.8235), point(-1.2912, 36.8222)],
-    [point(-1.2914, 36.8219), point(-1.2898, 36.8237), point(-1.2910, 36.8250), point(-1.2920, 36.8239)],
-  ];
-  state.blockDraft = [];
-  state.points.source = point(-1.2935, 36.8175, 1614);
-  state.points.reservoir = point(-1.2928, 36.8192, 1628);
-  state.points.pump = point(-1.2929, 36.8182, 1616);
-  state.points.obstacle = [point(-1.2904, 36.8242, 1625)];
-  render();
-}
-
-function clearData() {
-  stopTracking();
-  state.boundary = [];
-  state.mainline = [];
-  state.blocks = [];
-  state.blockDraft = [];
-  state.points.source = null;
-  state.points.reservoir = null;
-  state.points.pump = null;
-  state.points.obstacle = [];
-  setTool("boundary");
-  render();
-}
-
-els.toolGrid.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-tool]");
-  if (button) setTool(button.dataset.tool);
-});
-
-els.mapCanvas.addEventListener("click", (event) => {
-  const rect = els.mapCanvas.getBoundingClientRect();
-  const x = ((event.clientX - rect.left) / rect.width) * 1000;
-  const y = ((event.clientY - rect.top) / rect.height) * 680;
-  addSurveyPoint(unproject(x, y));
-});
-
-els.finishShape.addEventListener("click", finishShape);
-els.trackButton.addEventListener("click", toggleTracking);
-
-els.addManualPoint.addEventListener("click", () => {
-  addSurveyPoint(point(els.latInput.value, els.lngInput.value, els.elevInput.value));
-  els.latInput.value = "";
-  els.lngInput.value = "";
-  els.elevInput.value = "";
-});
-
-els.gpsButton.addEventListener("click", () => {
-  if (!navigator.geolocation) {
-    alert("GPS is not available in this browser. Enter coordinates manually or tap the map.");
+function printSelectedSurveyReport() {
+  const survey = getSelectedSurvey();
+  if (!survey) return;
+  const reportWindow = window.open("", "_blank");
+  if (!reportWindow) {
+    alert("The PDF window was blocked. Allow popups for this site and try again.");
     return;
   }
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      const altitude = position.coords.altitude === null ? null : position.coords.altitude;
-      addSurveyPoint(point(position.coords.latitude, position.coords.longitude, altitude));
+  reportWindow.document.open();
+  reportWindow.document.write(buildReportHtml(survey));
+  reportWindow.document.close();
+  reportWindow.focus();
+  setTimeout(() => reportWindow.print(), 350);
+}
+
+function buildReportHtml(survey) {
+  const results = survey.calculations || calculateSurveyResults(survey);
+  const design = survey.design || generateIrrigationDesign(survey, results);
+  return `<!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Frasa Survey Report - ${escapeHtml(survey.client.name || "Survey")}</title>
+        <style>
+          body { font-family: Arial, sans-serif; color: #17211b; margin: 28px; line-height: 1.35; }
+          h1 { margin: 0 0 6px; font-size: 24px; }
+          h2 { margin: 22px 0 10px; font-size: 17px; border-bottom: 1px solid #d8e3dc; padding-bottom: 6px; }
+          h3 { margin: 14px 0 8px; font-size: 14px; }
+          p { margin: 4px 0; }
+          .meta { color: #5d6b62; margin-bottom: 18px; }
+          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+          .row { border-bottom: 1px solid #edf2ee; padding: 7px 0; }
+          .row strong { display: block; font-size: 12px; color: #5d6b62; }
+          .row span { display: block; margin-top: 2px; }
+          svg { width: 100%; max-width: 520px; border: 1px solid #d8e3dc; border-radius: 8px; }
+          .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+          .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #d8e3dc; border-radius: 6px; }
+          .total { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 10px; background: #eef8f1; font-weight: 700; }
+          @media print { body { margin: 16mm; } button { display: none; } }
+        </style>
+      </head>
+      <body>
+        <h1>Frasa Irrigation Survey Report</h1>
+        <p class="meta">Saved ${new Date(survey.createdAt).toLocaleString()}</p>
+        <h2>Client / Farmer</h2>
+        <div class="grid">
+          ${reportRow("Name", survey.client.name)}
+          ${reportRow("Phone", survey.client.phone)}
+          ${reportRow("Location", survey.client.location)}
+          ${reportRow("Crop", survey.client.crop)}
+          ${reportRow("Irrigation method", getIrrigationMethodLabel(survey.client.irrigationMethod))}
+          ${reportRow("Row spacing", survey.client.rowSpacing)}
+          ${reportRow("Plant spacing", survey.client.plantSpacing)}
+          ${reportRow("Garden size", survey.client.gardenSize)}
+        </div>
+        <h2>Survey Results</h2>
+        ${buildReportResults(results)}
+        <h2>Automatic Irrigation Design</h2>
+        ${buildReportDesign(design)}
+        <h2>Boundary</h2>
+        <p>${survey.boundary.length} GPS boundary points captured.</p>
+        <svg viewBox="0 0 320 220">${drawBoundaryPreview(survey.boundary)}</svg>
+        <h2>GPS Points</h2>
+        <div class="grid">${gpsPointTypes.map((item) => reportRow(item.label, survey.gpsPoints[item.id] ? formatPoint(survey.gpsPoints[item.id]) : "Not captured")).join("")}</div>
+        <h2>Photos</h2>
+        ${buildReportPhotos(survey.photos)}
+        <h2>Notes</h2>
+        ${reportRow("General notes", survey.notes.general)}
+        ${reportRow("Staff recommendation", survey.notes.staff)}
+      </body>
+    </html>`;
+}
+
+function buildReportResults(results) {
+  return `
+    <h3>Garden size</h3>
+    <div class="grid">
+      ${reportResultRow("Area", results.garden.areaSquareMeters, "sq m")}
+      ${reportResultRow("Area", results.garden.areaAcres, "acres")}
+      ${reportResultRow("Area", results.garden.areaHectares, "ha")}
+      ${reportResultRow("Boundary perimeter", results.garden.perimeterMeters, "m")}
+    </div>
+    <h3>Pipe distance checks</h3>
+    <div class="grid">
+      ${reportResultRow("Water source to pump", results.distances.waterSourceToPump, "m")}
+      ${reportResultRow("Pump to tank / reservoir", results.distances.pumpToTank, "m")}
+      ${reportResultRow("Tank / reservoir to garden", results.distances.tankToGarden, "m")}
+      ${reportResultRow("Water source directly to garden", results.distances.waterSourceToGarden, "m")}
+    </div>
+    <h3>Elevation checks</h3>
+    <div class="grid">
+      ${reportResultRow("Water source elevation", results.elevations.waterSource, "m")}
+      ${reportResultRow("Pump elevation", results.elevations.pumpLocation, "m")}
+      ${reportResultRow("Tank / reservoir elevation", results.elevations.tankLocation, "m")}
+      ${reportResultRow("Highest point elevation", results.elevations.highestPoint, "m")}
+      ${reportResultRow("Lowest point elevation", results.elevations.lowestPoint, "m")}
+      ${reportResultRow("Water source to pump change", results.elevationDifferences.waterSourceToPump, "m")}
+      ${reportResultRow("Pump to tank change", results.elevationDifferences.pumpToTank, "m")}
+      ${reportResultRow("Tank to highest point change", results.elevationDifferences.tankToHighestPoint, "m")}
+      ${reportResultRow("Tank to lowest point change", results.elevationDifferences.tankToLowestPoint, "m")}
+      ${reportResultRow("Highest to lowest difference", results.elevationDifferences.highestToLowest, "m")}
+    </div>
+  `;
+}
+
+function buildReportDesign(design) {
+  return `
+    <div class="grid">
+      ${reportRow("Method", design.methodLabel)}
+      ${reportRow("Estimated daily crop water", `${formatNumber(design.waterDemandLitersPerDay)} L/day`)}
+      ${reportRow("Estimated zones", design.zoneCount)}
+      ${reportRow("Main line", `${formatNumber(design.layout.mainLineMeters)} m - ${design.layout.mainPipeSize}`)}
+      ${reportRow("Submain line", `${formatNumber(design.layout.submainMeters)} m - ${design.layout.submainPipeSize}`)}
+      ${reportRow("Field laterals", `${formatNumber(design.layout.lateralMeters)} m - ${design.layout.lateralPipeSize}`)}
+    </div>
+    <h3>BOQ and quotation</h3>
+    <div class="grid">
+      ${design.boq.map((item) => reportRow(item.item, `${formatNumber(item.quantity)} ${item.unit} - ${formatCurrency(item.total)}`)).join("")}
+    </div>
+    <div class="total"><span>Estimated total</span><span>${formatCurrency(design.quotation.total)}</span></div>
+  `;
+}
+
+function reportResultRow(label, value, unit = "") {
+  const shown = Number.isFinite(value) ? `${formatNumber(value)}${unit ? ` ${unit}` : ""}` : "Not available";
+  return reportRow(label, shown);
+}
+
+function reportRow(label, value) {
+  return `<div class="row"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(value || "Not added")}</span></div>`;
+}
+
+function buildReportPhotos(photos = {}) {
+  const entries = Object.entries(photos).filter(([, items]) => Array.isArray(items) && items.length);
+  if (!entries.length) return `<p>No photos added.</p>`;
+  return entries.map(([type, items]) => `
+    <p><strong>${escapeHtml(getPhotoLabel(type))}</strong></p>
+    <div class="photos">${items.map((src) => `<img src="${src}" alt="${escapeHtml(getPhotoLabel(type))}" />`).join("")}</div>
+  `).join("");
+}
+
+function savedGpsRow(item, point) {
+  return `<div class="detail-row"><strong>${escapeHtml(item.label)}</strong><span>${point ? escapeHtml(formatPoint(point)) : "Not captured"}</span></div>`;
+}
+
+function renderSavedPhotos(photos = {}) {
+  const entries = Object.entries(photos).filter(([, items]) => Array.isArray(items) && items.length);
+  if (!entries.length) return `<p class="help-text">No photos added.</p>`;
+  return entries.map(([type, items]) => `
+    <div class="saved-photo-group">
+      <strong>${escapeHtml(getPhotoLabel(type))}</strong>
+      <div class="photo-preview">${items.map((src) => `<img src="${src}" alt="${escapeHtml(getPhotoLabel(type))}" />`).join("")}</div>
+    </div>
+  `).join("");
+}
+
+function getPhotoLabel(type) {
+  const gpsType = gpsPointTypes.find((item) => item.id === type);
+  const photoType = photoTypes.find((item) => item.id === type);
+  return photoType?.label || gpsType?.label || type;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;",
+  })[char]);
+}
+
+function startNewSurvey() {
+  stopBoundaryTracking();
+  appState.currentStep = 0;
+  appState.boundaryPoints = [];
+  appState.boundaryRejectedPoints = 0;
+  appState.gpsPoints = {};
+  appState.capturingPointId = null;
+  appState.captureSampleCount = 0;
+  appState.photos = {};
+  appState.lastBoundaryPoint = null;
+  els.surveyForm.reset();
+  setMessage(els.saveMessage, "");
+  renderGpsPointList();
+  renderPhotoList();
+  renderBoundary();
+  updateStep();
+  showView("surveyView");
+}
+
+function updateStep() {
+  document.querySelectorAll(".wizard-step").forEach((step, index) => {
+    step.classList.toggle("active", index === appState.currentStep);
+  });
+  els.stepCounter.textContent = `Step ${appState.currentStep + 1} of ${stepTitles.length}`;
+  els.stepTitle.textContent = stepTitles[appState.currentStep];
+  els.progressBar.style.width = `${((appState.currentStep + 1) / stepTitles.length) * 100}%`;
+  els.prevStep.disabled = appState.currentStep === 0;
+  els.nextStep.classList.toggle("hidden", appState.currentStep === stepTitles.length - 1);
+  if (appState.currentStep === stepTitles.length - 1) renderReview();
+}
+
+function nextStep() {
+  if (appState.currentStep === 0 && !validateClientInfo()) return;
+  appState.currentStep = Math.min(appState.currentStep + 1, stepTitles.length - 1);
+  updateStep();
+}
+
+function validateClientInfo() {
+  const missing = [];
+  if (!els.clientName.value.trim()) missing.push("farmer name");
+  if (!els.clientPhone.value.trim()) missing.push("phone number");
+  if (!els.farmLocation.value.trim()) missing.push("farm location");
+
+  if (missing.length) {
+    setMessage(els.clientInfoMessage, `Please add ${missing.join(", ")} before continuing.`, "error");
+    const firstMissing = !els.clientName.value.trim()
+      ? els.clientName
+      : !els.clientPhone.value.trim()
+        ? els.clientPhone
+        : els.farmLocation;
+    firstMissing.focus();
+    return false;
+  }
+
+  setMessage(els.clientInfoMessage, "");
+  return true;
+}
+
+function prevStep() {
+  appState.currentStep = Math.max(appState.currentStep - 1, 0);
+  updateStep();
+}
+
+function requireGps() {
+  if (!navigator.geolocation) {
+    alert("GPS is not available in this browser. Please use a phone with location access.");
+    return false;
+  }
+  return true;
+}
+
+function makePoint(position) {
+  return {
+    latitude: position.coords.latitude,
+    longitude: position.coords.longitude,
+    accuracy: position.coords.accuracy,
+    altitude: position.coords.altitude,
+    timestamp: position.timestamp || Date.now(),
+    capturedAt: new Date().toISOString(),
+  };
+}
+
+function distanceMeters(a, b) {
+  const radius = 6371000;
+  const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
+  const dLng = ((b.longitude - a.longitude) * Math.PI) / 180;
+  const lat1 = (a.latitude * Math.PI) / 180;
+  const lat2 = (b.latitude * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * radius * Math.asin(Math.sqrt(h));
+}
+
+function formatNumber(value) {
+  if (!Number.isFinite(value)) return "";
+  if (Math.abs(value) >= 100) return value.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  if (Math.abs(value) >= 10) return value.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
+function hasGoodAccuracy(point) {
+  return Number.isFinite(point.accuracy) && point.accuracy <= gpsSettings.maxAccuracyMeters;
+}
+
+function accuracyText(point) {
+  return Number.isFinite(point.accuracy) ? `GPS accuracy +/-${Math.round(point.accuracy)} m` : "GPS accuracy unknown";
+}
+
+function isLikelyGpsJump(lastPoint, nextPoint) {
+  if (!lastPoint?.timestamp || !nextPoint?.timestamp) return false;
+  const seconds = Math.max(1, (nextPoint.timestamp - lastPoint.timestamp) / 1000);
+  const speed = distanceMeters(lastPoint, nextPoint) / seconds;
+  return speed > gpsSettings.maxWalkingSpeedMetersPerSecond;
+}
+
+function averagePoints(points) {
+  const count = points.length;
+  const altitudeValues = points.map((point) => point.altitude).filter(Number.isFinite);
+  return {
+    latitude: points.reduce((sum, point) => sum + point.latitude, 0) / count,
+    longitude: points.reduce((sum, point) => sum + point.longitude, 0) / count,
+    accuracy: points.reduce((sum, point) => sum + point.accuracy, 0) / count,
+    altitude: altitudeValues.length
+      ? altitudeValues.reduce((sum, altitude) => sum + altitude, 0) / altitudeValues.length
+      : null,
+    sampleCount: count,
+    capturedAt: new Date().toISOString(),
+  };
+}
+
+function calculateSurveyResults(survey) {
+  const boundary = Array.isArray(survey.boundary) ? survey.boundary : [];
+  const gps = survey.gpsPoints || {};
+  const garden = calculateBoundaryMetrics(boundary);
+
+  return {
+    garden: {
+      areaSquareMeters: garden.areaSquareMeters,
+      areaAcres: garden.areaSquareMeters / 4046.8564224,
+      areaHectares: garden.areaSquareMeters / 10000,
+      perimeterMeters: garden.perimeterMeters,
     },
-    () => alert("GPS permission was denied or the location could not be read."),
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
+    distances: {
+      waterSourceToPump: pointDistance(gps.waterSource, gps.pumpLocation),
+      pumpToTank: pointDistance(gps.pumpLocation, gps.tankLocation),
+      tankToGarden: distanceToGarden(gps.tankLocation, boundary),
+      waterSourceToGarden: distanceToGarden(gps.waterSource, boundary),
+    },
+    elevations: {
+      waterSource: pointAltitude(gps.waterSource),
+      pumpLocation: pointAltitude(gps.pumpLocation),
+      tankLocation: pointAltitude(gps.tankLocation),
+      highestPoint: pointAltitude(gps.highestPoint),
+      lowestPoint: pointAltitude(gps.lowestPoint),
+    },
+    elevationDifferences: {
+      waterSourceToPump: altitudeDifference(gps.waterSource, gps.pumpLocation),
+      pumpToTank: altitudeDifference(gps.pumpLocation, gps.tankLocation),
+      tankToHighestPoint: altitudeDifference(gps.tankLocation, gps.highestPoint),
+      tankToLowestPoint: altitudeDifference(gps.tankLocation, gps.lowestPoint),
+      highestToLowest: altitudeDifference(gps.lowestPoint, gps.highestPoint),
+    },
+  };
+}
+
+function generateIrrigationDesign(survey, results = calculateSurveyResults(survey)) {
+  const methodKey = irrigationMethods[survey.client?.irrigationMethod] ? survey.client.irrigationMethod : "drip";
+  const method = irrigationMethods[methodKey];
+  const area = Number.isFinite(results.garden.areaSquareMeters)
+    ? results.garden.areaSquareMeters
+    : parseGardenSizeToSquareMeters(survey.client?.gardenSize);
+  const designArea = Number.isFinite(area) && area > 0 ? area : 0;
+  const perimeter = Number.isFinite(results.garden.perimeterMeters) ? results.garden.perimeterMeters : Math.sqrt(designArea) * 4;
+  const sourceToPump = cleanDistance(results.distances.waterSourceToPump);
+  const pumpToTank = cleanDistance(results.distances.pumpToTank);
+  const tankToGarden = cleanDistance(results.distances.tankToGarden);
+  const mainLineMeters = Math.ceil((sourceToPump + pumpToTank + tankToGarden) * 1.1);
+  const submainMeters = Math.ceil(Math.max(Math.sqrt(designArea), perimeter * 0.25));
+  const rowSpacing = parseSpacingMeters(survey.client?.rowSpacing) || method.lateralSpacingFallbackMeters || 1;
+  const lateralMeters = estimateLateralMeters(methodKey, method, designArea, rowSpacing);
+  const zoneCount = Math.max(1, Math.ceil(designArea / method.zoneAreaSquareMeters));
+  const waterDemandLitersPerDay = Math.ceil(designArea * method.cropWaterLitersPerSquareMeterPerDay);
+  const cropCount = estimateCropOrOutletCount(methodKey, method, designArea, rowSpacing, parseSpacingMeters(survey.client?.plantSpacing));
+  const boq = buildBoq({
+    methodKey,
+    method,
+    mainLineMeters,
+    submainMeters,
+    lateralMeters,
+    cropCount,
+    zoneCount,
+  });
+  const total = boq.reduce((sum, item) => sum + item.total, 0);
+
+  return {
+    generatedAt: new Date().toISOString(),
+    method: methodKey,
+    methodLabel: method.label,
+    designAreaSquareMeters: designArea,
+    waterDemandLitersPerDay,
+    zoneCount,
+    layout: {
+      mainLineMeters,
+      submainMeters,
+      lateralMeters,
+      mainPipeSize: method.mainPipeSize,
+      submainPipeSize: method.submainPipeSize,
+      lateralPipeSize: method.lateralPipeSize,
+      notes: buildLayoutNotes(methodKey, method, designArea, rowSpacing, zoneCount),
+    },
+    boq,
+    quotation: {
+      currency: "KES",
+      subtotal: Math.round(total),
+      total: Math.round(total),
+    },
+  };
+}
+
+function cleanDistance(value) {
+  return Number.isFinite(value) ? value : 0;
+}
+
+function parseSpacingMeters(value) {
+  if (!value) return Number.NaN;
+  const normalized = String(value).trim().toLowerCase();
+  const number = Number.parseFloat(normalized.replace(",", "."));
+  if (!Number.isFinite(number) || number <= 0) return Number.NaN;
+  if (normalized.includes("cm")) return number / 100;
+  return number;
+}
+
+function parseGardenSizeToSquareMeters(value) {
+  if (!value) return Number.NaN;
+  const normalized = String(value).trim().toLowerCase();
+  const number = Number.parseFloat(normalized.replace(",", "."));
+  if (!Number.isFinite(number) || number <= 0) return Number.NaN;
+  if (normalized.includes("acre")) return number * 4046.8564224;
+  if (normalized.includes("ha") || normalized.includes("hectare")) return number * 10000;
+  if (normalized.includes("sqm") || normalized.includes("sq m") || normalized.includes("m2")) return number;
+  return Number.NaN;
+}
+
+function estimateLateralMeters(methodKey, method, area, rowSpacing) {
+  if (!area) return 0;
+  if (methodKey === "hose-basin") return Math.ceil(Math.sqrt(area) * 2);
+  return Math.ceil(area / Math.max(rowSpacing || method.lateralSpacingFallbackMeters, 0.1));
+}
+
+function estimateCropOrOutletCount(methodKey, method, area, rowSpacing, plantSpacing) {
+  if (!area) return 0;
+  if (methodKey === "drip") {
+    const spacing = Math.max(method.emitterSpacingMeters, plantSpacing || method.emitterSpacingMeters);
+    return Math.ceil(area / Math.max(rowSpacing, 0.1) / spacing);
+  }
+  if (methodKey === "sprinkler" || methodKey === "micro-sprinkler") {
+    return Math.ceil(area / (method.sprinklerSpacingMeters ** 2));
+  }
+  return Math.ceil(area / (method.basinSpacingMeters ** 2));
+}
+
+function buildBoq({ methodKey, method, mainLineMeters, submainMeters, lateralMeters, cropCount, zoneCount }) {
+  const pipeCost = mainLineMeters * method.unitPrices.mainPipePerMeter
+    + submainMeters * method.unitPrices.submainPipePerMeter
+    + lateralMeters * method.unitPrices.lateralPipePerMeter;
+  const methodItem = methodKey === "drip"
+    ? { item: "Drip emitters / outlets", quantity: cropCount, unit: "pcs", unitPrice: method.unitPrices.emitter }
+    : methodKey === "hose-basin"
+      ? { item: "Hose delivery sets", quantity: Math.max(1, Math.ceil(cropCount / 120)), unit: "sets", unitPrice: method.unitPrices.hoseSet }
+      : { item: "Sprinklers / micro-sprinklers", quantity: cropCount, unit: "pcs", unitPrice: method.unitPrices.sprinkler };
+  const items = [
+    { item: method.mainPipeSize, quantity: mainLineMeters, unit: "m", unitPrice: method.unitPrices.mainPipePerMeter },
+    { item: method.submainPipeSize, quantity: submainMeters, unit: "m", unitPrice: method.unitPrices.submainPipePerMeter },
+    { item: method.lateralPipeSize, quantity: lateralMeters, unit: "m", unitPrice: method.unitPrices.lateralPipePerMeter },
+    methodItem,
+    { item: "Control valves", quantity: zoneCount, unit: "pcs", unitPrice: method.unitPrices.valve },
+    { item: "Filter unit", quantity: 1, unit: "pc", unitPrice: method.unitPrices.filter },
+  ].map((item) => ({ ...item, total: Math.round(item.quantity * item.unitPrice) }));
+  const fittings = Math.round((pipeCost + methodItem.quantity * methodItem.unitPrice) * method.fittingsFactor);
+  const labor = Math.round((items.reduce((sum, item) => sum + item.total, 0) + fittings) * method.laborFactor);
+  return [
+    ...items,
+    { item: "Fittings and connectors allowance", quantity: 1, unit: "allowance", unitPrice: fittings, total: fittings },
+    { item: "Installation labor allowance", quantity: 1, unit: "allowance", unitPrice: labor, total: labor },
+  ];
+}
+
+function buildLayoutNotes(methodKey, method, area, rowSpacing, zoneCount) {
+  const notes = [
+    `Use ${method.mainPipeSize} for source/pump/tank/garden connection and ${method.submainPipeSize} for distribution.`,
+    `Divide the field into about ${zoneCount} operating zone(s) for easier pressure and flow control.`,
+  ];
+  if (methodKey === "drip") {
+    notes.push(`Lay ${method.lateralPipeSize} along crop rows at about ${formatNumber(rowSpacing)} m row spacing.`);
+    notes.push(`Use drip outlets around ${formatNumber(method.emitterSpacingMeters)} m apart unless crop spacing requires adjustment.`);
+  } else if (methodKey === "sprinkler" || methodKey === "micro-sprinkler") {
+    notes.push(`Place sprinklers on an approximate ${formatNumber(method.sprinklerSpacingMeters)} m by ${formatNumber(method.sprinklerSpacingMeters)} m grid.`);
+  } else {
+    notes.push("Provide hose delivery points so the farmer can irrigate basins/sections from short hose runs.");
+  }
+  if (!area) notes.push("Area was not available from GPS/garden size, so quantities may show low or zero until boundary data is captured.");
+  return notes;
+}
+
+function formatCurrency(value) {
+  const amount = Number.isFinite(value) ? value : 0;
+  return `KES ${amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+}
+
+function calculateBoundaryMetrics(points) {
+  if (points.length < 3) {
+    return {
+      areaSquareMeters: Number.NaN,
+      perimeterMeters: points.length > 1 ? calculateTrackLength(points, false) : Number.NaN,
+    };
+  }
+
+  const origin = points[0];
+  const projected = points.map((point) => projectPointToMeters(point, origin));
+  const areaSquareMeters = Math.abs(projected.reduce((sum, point, index) => {
+    const next = projected[(index + 1) % projected.length];
+    return sum + point.x * next.y - next.x * point.y;
+  }, 0)) / 2;
+
+  return {
+    areaSquareMeters,
+    perimeterMeters: calculateTrackLength(points, true),
+  };
+}
+
+function projectPointToMeters(point, origin) {
+  const metersPerDegreeLat = 111320;
+  const originLatRad = (origin.latitude * Math.PI) / 180;
+  return {
+    x: (point.longitude - origin.longitude) * metersPerDegreeLat * Math.cos(originLatRad),
+    y: (point.latitude - origin.latitude) * metersPerDegreeLat,
+  };
+}
+
+function calculateTrackLength(points, closeTrack) {
+  const segmentCount = closeTrack ? points.length : points.length - 1;
+  return Array.from({ length: segmentCount }).reduce((sum, _, index) => {
+    const next = points[(index + 1) % points.length];
+    return sum + distanceMeters(points[index], next);
+  }, 0);
+}
+
+function pointDistance(a, b) {
+  return a && b ? distanceMeters(a, b) : Number.NaN;
+}
+
+function distanceToGarden(point, boundary) {
+  if (!point || !boundary.length) return Number.NaN;
+  return Math.min(...boundary.map((boundaryPoint) => distanceMeters(point, boundaryPoint)));
+}
+
+function pointAltitude(point) {
+  return Number.isFinite(point?.altitude) ? point.altitude : Number.NaN;
+}
+
+function altitudeDifference(fromPoint, toPoint) {
+  const fromAltitude = pointAltitude(fromPoint);
+  const toAltitude = pointAltitude(toPoint);
+  return Number.isFinite(fromAltitude) && Number.isFinite(toAltitude) ? toAltitude - fromAltitude : Number.NaN;
+}
+
+function toggleBoundaryTracking() {
+  if (appState.trackingWatchId) {
+    stopBoundaryTracking();
+    return;
+  }
+  if (!requireGps()) return;
+
+  const minDistance = gpsSettings.boundaryMinDistanceMeters;
+  appState.boundaryRejectedPoints = 0;
+  els.boundaryTrackButton.textContent = "Stop boundary tracking";
+  els.boundaryTrackButton.classList.add("danger");
+  els.boundaryStatus.textContent = `Waiting for GPS fix with accuracy better than ${gpsSettings.maxAccuracyMeters} m...`;
+
+  appState.trackingWatchId = navigator.geolocation.watchPosition(
+    (position) => {
+      const point = makePoint(position);
+      const last = appState.lastBoundaryPoint;
+      if (!hasGoodAccuracy(point)) {
+        appState.boundaryRejectedPoints += 1;
+        els.boundaryStatus.textContent = `GPS weak: ${accuracyText(point)}. Waiting for ${gpsSettings.maxAccuracyMeters} m or better. Rejected ${appState.boundaryRejectedPoints}.`;
+        return;
+      }
+      if (last && isLikelyGpsJump(last, point)) {
+        appState.boundaryRejectedPoints += 1;
+        els.boundaryStatus.textContent = `GPS jump ignored. ${pointsSummary()}`;
+        return;
+      }
+      if (last && distanceMeters(last, point) < minDistance) {
+        els.boundaryStatus.textContent = `Tracking active. ${pointsSummary()} ${accuracyText(point)}. Move at least ${minDistance} m to save next point.`;
+        return;
+      }
+      appState.lastBoundaryPoint = point;
+      appState.boundaryPoints.push(point);
+      renderBoundary();
+    },
+    () => {
+      stopBoundaryTracking();
+      alert("Could not read GPS. Check location permission and try again.");
+    },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
   );
+}
+
+function stopBoundaryTracking() {
+  if (appState.trackingWatchId && navigator.geolocation) {
+    navigator.geolocation.clearWatch(appState.trackingWatchId);
+  }
+  appState.trackingWatchId = null;
+  appState.lastBoundaryPoint = null;
+  els.boundaryTrackButton.textContent = "Start boundary tracking";
+  els.boundaryTrackButton.classList.remove("danger");
+  els.boundaryStatus.textContent = appState.boundaryPoints.length
+    ? `Boundary saved: ${appState.boundaryPoints.length} GPS points. Rejected weak/jump readings: ${appState.boundaryRejectedPoints}.`
+    : "Boundary not started";
+}
+
+function renderBoundary() {
+  const points = appState.boundaryPoints;
+  els.boundaryStatus.textContent = appState.trackingWatchId
+    ? `Tracking active: ${pointsSummary()}`
+    : points.length
+      ? `Boundary saved: ${points.length} GPS points. Rejected weak/jump readings: ${appState.boundaryRejectedPoints}.`
+      : "Boundary not started";
+  els.boundaryPreview.innerHTML = drawBoundaryPreview(points);
+}
+
+function pointsSummary() {
+  return `${appState.boundaryPoints.length} points saved, ${appState.boundaryRejectedPoints} rejected.`;
+}
+
+function drawBoundaryPreview(points) {
+  const grid = `<rect width="320" height="220" fill="#f6faf6" /><path d="M0 44H320M0 88H320M0 132H320M0 176H320M64 0V220M128 0V220M192 0V220M256 0V220" stroke="#dce7df" stroke-width="1" />`;
+  if (points.length < 2) return `${grid}<text x="160" y="112" text-anchor="middle" fill="#647269" font-size="13">Boundary preview</text>`;
+  const projectedMeters = points.map((point) => projectPointToMeters(point, points[0]));
+  const xValues = projectedMeters.map((point) => point.x);
+  const yValues = projectedMeters.map((point) => point.y);
+  const minX = Math.min(...xValues);
+  const maxX = Math.max(...xValues);
+  const minY = Math.min(...yValues);
+  const maxY = Math.max(...yValues);
+  const width = maxX - minX || 1;
+  const height = maxY - minY || 1;
+  const padding = 28;
+  const drawableWidth = 320 - padding * 2;
+  const drawableHeight = 220 - padding * 2;
+  const scale = Math.min(drawableWidth / width, drawableHeight / height);
+  const offsetX = padding + (drawableWidth - width * scale) / 2;
+  const offsetY = padding + (drawableHeight - height * scale) / 2;
+  const projected = projectedMeters.map((point) => ({
+    x: offsetX + (point.x - minX) * scale,
+    y: 220 - (offsetY + (point.y - minY) * scale),
+  }));
+  const pointList = projected.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+  const first = projected[0];
+  const last = projected[projected.length - 1];
+  const shape = points.length > 2
+    ? `<polygon points="${pointList}" fill="#157347" fill-opacity="0.16" stroke="#157347" stroke-width="4" stroke-linejoin="round" />`
+    : `<polyline points="${pointList}" fill="none" stroke="#157347" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />`;
+  return `${grid}${shape}<circle cx="${first.x.toFixed(1)}" cy="${first.y.toFixed(1)}" r="5" fill="#246f9d" /><circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="5" fill="#c98922" /><text x="16" y="26" fill="#0f5534" font-size="13" font-weight="700">${points.length} points</text><text x="16" y="204" fill="#647269" font-size="11">Blue=start  Yellow=last point</text>`;
+}
+
+function renderGpsPointList() {
+  els.gpsPointList.innerHTML = gpsPointTypes.map((item) => {
+    const saved = appState.gpsPoints[item.id];
+    const isCapturing = appState.capturingPointId === item.id;
+    const needsPhoto = inlinePhotoPointIds.has(item.id);
+    const photos = appState.photos[item.id] || [];
+    return `
+      <div class="capture-item">
+        <div class="capture-row">
+          <div class="capture-label">
+            <strong>${item.label}</strong>
+            <span class="${saved ? "point-saved" : ""}">${isCapturing ? `Capturing good GPS readings ${appState.captureSampleCount}/${gpsSettings.keyPointSampleCount}...` : saved ? formatPoint(saved) : "Not captured"}</span>
+          </div>
+          <button class="primary-button" type="button" data-capture-point="${item.id}" ${appState.capturingPointId ? "disabled" : ""}>${isCapturing ? "Capturing..." : saved ? "Update" : "Capture"}</button>
+        </div>
+        ${needsPhoto ? `
+          <div class="inline-photo">
+            <label>
+              Photo for ${item.label.toLowerCase()}
+              <input type="file" accept="image/*" capture="environment" multiple data-inline-photo-type="${item.id}" />
+            </label>
+            <span>${photos.length ? `${photos.length} photo(s) selected` : "No photo selected"}</span>
+            <div class="photo-preview">${photos.map((src) => `<img src="${src}" alt="${item.label}" />`).join("")}</div>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+function captureGpsPoint(id) {
+  if (!requireGps()) return;
+  appState.capturingPointId = id;
+  appState.captureSampleCount = 0;
+  renderGpsPointList();
+
+  collectGpsSamples((count) => {
+    appState.captureSampleCount = count;
+    renderGpsPointList();
+  }).then((point) => {
+    appState.gpsPoints[id] = point;
+  }).catch((error) => {
+    alert(error.message);
+  }).finally(() => {
+    appState.capturingPointId = null;
+    appState.captureSampleCount = 0;
+    renderGpsPointList();
+  });
+}
+
+function formatPoint(point) {
+  const accuracy = Number.isFinite(point.accuracy) ? ` +/-${Math.round(point.accuracy)} m` : "";
+  const samples = point.sampleCount ? `, ${point.sampleCount} samples` : "";
+  return `${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}${accuracy}${samples}`;
+}
+
+function collectGpsSamples(onProgress) {
+  return new Promise((resolve, reject) => {
+    const samples = [];
+    let rejected = 0;
+    let watchId = null;
+    const timeoutId = window.setTimeout(() => {
+      if (watchId) navigator.geolocation.clearWatch(watchId);
+      reject(new Error(`Could not get ${gpsSettings.keyPointSampleCount} good readings. Try standing still in an open area. Accepted ${samples.length}, rejected ${rejected}.`));
+    }, gpsSettings.keyPointTimeoutMs);
+
+    watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        const point = makePoint(position);
+        if (!hasGoodAccuracy(point)) {
+          rejected += 1;
+          return;
+        }
+        samples.push(point);
+        onProgress(samples.length);
+        if (samples.length >= gpsSettings.keyPointSampleCount) {
+          window.clearTimeout(timeoutId);
+          navigator.geolocation.clearWatch(watchId);
+          resolve(averagePoints(samples));
+        }
+      },
+      () => {
+        window.clearTimeout(timeoutId);
+        if (watchId) navigator.geolocation.clearWatch(watchId);
+        reject(new Error("Could not capture GPS point. Check location permission and try again."));
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+    );
+  });
+}
+
+function renderPhotoList() {
+  els.photoList.innerHTML = photoTypes.map((item) => {
+    const photos = appState.photos[item.id] || [];
+    return `
+      <div class="photo-item">
+        <strong>${item.label}</strong>
+        <span>${photos.length ? `${photos.length} photo(s) selected` : "No photo selected"}</span>
+        <input type="file" accept="image/*" capture="environment" multiple data-photo-type="${item.id}" />
+        <div class="photo-preview">${photos.map((src) => `<img src="${src}" alt="${item.label}" />`).join("")}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function loadPhotos(type, files) {
+  const selected = [...files].slice(0, 2);
+  if (!selected.length) return;
+  Promise.all(selected.map(compressImageFile)).then((images) => {
+    appState.photos[type] = images;
+    renderGpsPointList();
+    renderPhotoList();
+  }).catch(() => {
+    alert("The photo could not be loaded. Try another image or take a smaller photo.");
+  });
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImageFile(file) {
+  if (!file.type.startsWith("image/")) return readFileAsDataUrl(file);
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const maxSize = 900;
+        const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+        const width = Math.max(1, Math.round(image.width * scale));
+        const height = Math.max(1, Math.round(image.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.68));
+      };
+      image.onerror = reject;
+      image.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderReview() {
+  const photoCount = Object.values(appState.photos).reduce((sum, items) => sum + items.length, 0);
+  const gpsCount = Object.keys(appState.gpsPoints).length;
+  els.reviewSummary.innerHTML = [
+    reviewRow("Client", els.clientName.value || "Not added"),
+    reviewRow("Phone", els.clientPhone.value || "Not added"),
+    reviewRow("Location", els.farmLocation.value || "Not added"),
+    reviewRow("Crop", els.mainCrop.value || "Not added"),
+    reviewRow("Irrigation method", getIrrigationMethodLabel(els.irrigationMethod.value)),
+    reviewRow("Crop spacing", `${els.rowSpacing.value || "Rows not added"} / ${els.plantSpacing.value || "plants not added"}`),
+    reviewRow("Boundary", `${appState.boundaryPoints.length} GPS points, ${appState.boundaryRejectedPoints} rejected`),
+    reviewRow("Key points", `${gpsCount} of ${gpsPointTypes.length} captured`),
+    reviewRow("Photos", `${photoCount} photo(s) added`),
+    reviewRow("Notes", els.generalNotes.value.trim() ? "Added" : "Not added"),
+  ].join("");
+}
+
+function reviewRow(label, value) {
+  return `<div class="review-row"><strong>${label}</strong><span>${value}</span></div>`;
+}
+
+function saveSurvey(event) {
+  event.preventDefault();
+  setMessage(els.saveMessage, "Saving survey...");
+  els.saveSurveyButton.disabled = true;
+
+  const survey = {
+    id: makeId(),
+    createdAt: new Date().toISOString(),
+    createdBy: appState.currentUser.id,
+    client: {
+      name: els.clientName.value.trim(),
+      phone: els.clientPhone.value.trim(),
+      location: els.farmLocation.value.trim(),
+      crop: els.mainCrop.value.trim(),
+      irrigationMethod: els.irrigationMethod.value,
+      rowSpacing: els.rowSpacing.value.trim(),
+      plantSpacing: els.plantSpacing.value.trim(),
+      gardenSize: els.gardenSize.value.trim(),
+    },
+    boundary: appState.boundaryPoints,
+    gpsPoints: appState.gpsPoints,
+    photos: appState.photos,
+    notes: {
+      general: els.generalNotes.value.trim(),
+      staff: els.staffNotes.value.trim(),
+    },
+  };
+  survey.calculations = calculateSurveyResults(survey);
+  survey.design = generateIrrigationDesign(survey, survey.calculations);
+
+  if (!survey.client.name || !survey.client.phone || !survey.client.location) {
+    setMessage(els.saveMessage, "Farmer name, phone number, and farm location are required.", "error");
+    els.saveSurveyButton.disabled = false;
+    appState.currentStep = 0;
+    updateStep();
+    validateClientInfo();
+    return;
+  }
+
+  if (!appState.currentUser) {
+    setMessage(els.saveMessage, "Please log in again before saving.", "error");
+    els.saveSurveyButton.disabled = false;
+    return;
+  }
+
+  try {
+    const surveys = getSurveys();
+    const nextSurveys = [survey, ...surveys];
+    saveSurveys(nextSurveys);
+    setMessage(els.saveMessage, `Survey saved on this device (${estimateStorageSize(survey)} KB).`, "success");
+    renderDashboard();
+    setTimeout(() => {
+      els.saveSurveyButton.disabled = false;
+      showView("dashboardView");
+    }, 700);
+  } catch (error) {
+    els.saveSurveyButton.disabled = false;
+    setMessage(els.saveMessage, "Could not save. Remove some photos and try again.", "error");
+  }
+}
+
+els.showLogin.addEventListener("click", () => setAuthMode("login"));
+els.showSignup.addEventListener("click", () => setAuthMode("signup"));
+els.authForm.addEventListener("submit", handleAuth);
+els.logoutButton.addEventListener("click", logout);
+els.newSurveyButton.addEventListener("click", startNewSurvey);
+els.surveyList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-view-survey]");
+  if (button) viewSurvey(button.dataset.viewSurvey);
+});
+els.backFromDetail.addEventListener("click", () => {
+  appState.selectedSurveyId = null;
+  renderDashboard();
+  showView("dashboardView");
+});
+els.redoSurveyButton.addEventListener("click", redoSelectedSurvey);
+els.downloadPdfButton.addEventListener("click", printSelectedSurveyReport);
+els.backToDashboard.addEventListener("click", () => {
+  stopBoundaryTracking();
+  renderDashboard();
+  showView("dashboardView");
+});
+els.prevStep.addEventListener("click", prevStep);
+els.nextStep.addEventListener("click", nextStep);
+els.boundaryTrackButton.addEventListener("click", toggleBoundaryTracking);
+els.surveyForm.addEventListener("submit", saveSurvey);
+
+els.gpsPointList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-capture-point]");
+  if (button) captureGpsPoint(button.dataset.capturePoint);
 });
 
-[els.projectName, els.cropType, els.soilType, els.sourceFlow, els.runtime, els.emitterFlow, els.emitterSpacing, els.rowSpacing, els.irrigationType].forEach((el) => {
-  el.addEventListener("input", render);
+els.gpsPointList.addEventListener("change", (event) => {
+  const input = event.target.closest("[data-inline-photo-type]");
+  if (input) loadPhotos(input.dataset.inlinePhotoType, input.files);
 });
 
-els.loadDemo.addEventListener("click", loadDemo);
-els.clearData.addEventListener("click", clearData);
-els.exportJson.addEventListener("click", exportProject);
-els.exportCsv.addEventListener("click", exportBoq);
+els.photoList.addEventListener("change", (event) => {
+  const input = event.target.closest("[data-photo-type]");
+  if (input) loadPhotos(input.dataset.photoType, input.files);
+});
 
-setTool("boundary");
-render();
+renderGpsPointList();
+renderPhotoList();
+updateStep();
+restoreSession();
