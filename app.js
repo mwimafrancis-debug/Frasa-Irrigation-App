@@ -102,6 +102,35 @@ const irrigationMethods = {
   },
 };
 
+const cropCategories = {
+  vegetable: "Vegetable",
+  coffee: "Coffee",
+  banana: "Banana",
+  other: "Other",
+};
+
+const cropIrrigationRules = {
+  vegetable: {
+    drip: {
+      emitter: "Inline",
+      emitterSpacingMeters: 0.3,
+      dischargeLph: 2,
+    },
+  },
+  coffee: {
+    drip: {
+      emitter: "Button Dripper",
+      drippersPerPlant: 2,
+    },
+  },
+  banana: {
+    drip: {
+      emitter: "Button Dripper",
+      drippersPerPlant: 2,
+    },
+  },
+};
+
 function makeId() {
   if (window.crypto && typeof window.crypto.randomUUID === "function") {
     return window.crypto.randomUUID();
@@ -148,6 +177,7 @@ const els = {
   clientPhone: document.querySelector("#clientPhone"),
   farmLocation: document.querySelector("#farmLocation"),
   mainCrop: document.querySelector("#mainCrop"),
+  cropCategory: document.querySelector("#cropCategory"),
   irrigationMethod: document.querySelector("#irrigationMethod"),
   gardenSize: document.querySelector("#gardenSize"),
   gpsPointList: document.querySelector("#gpsPointList"),
@@ -299,6 +329,7 @@ function renderSurveyDetail(survey) {
         ${detailRow("Phone", survey.client.phone)}
         ${detailRow("Location", survey.client.location)}
         ${detailRow("Crop", survey.client.crop)}
+        ${detailRow("Crop category", getCropCategoryLabel(survey.client.cropCategory))}
         ${detailRow("Irrigation method", getIrrigationMethodLabel(survey.client.irrigationMethod))}
         ${detailRow("Row spacing", survey.client.rowSpacing)}
         ${detailRow("Plant spacing", survey.client.plantSpacing)}
@@ -312,7 +343,7 @@ function renderSurveyDetail(survey) {
     </section>
     <section class="card detail-card">
       <h3>Automatic Irrigation Design</h3>
-      ${renderDesignEngine(survey.design || generateIrrigationDesign(survey, results))}
+      ${renderDesignEngine(getSurveyDesign(survey, results))}
     </section>
     <section class="card detail-card">
       <h3>Boundary</h3>
@@ -350,6 +381,15 @@ function resultRow(label, value, unit = "") {
 
 function getIrrigationMethodLabel(method) {
   return irrigationMethods[method]?.label || irrigationMethods.drip.label;
+}
+
+function getCropCategoryLabel(category) {
+  return cropCategories[category] || cropCategories.other;
+}
+
+function getSurveyDesign(survey, results = calculateSurveyResults(survey)) {
+  if (survey.design?.emitter?.description) return survey.design;
+  return generateIrrigationDesign(survey, results);
 }
 
 function renderSurveyResults(results) {
@@ -400,6 +440,8 @@ function renderDesignEngine(design) {
         ${detailRow("Method", design.methodLabel)}
         ${detailRow("Estimated daily crop water", `${formatNumber(design.waterDemandLitersPerDay)} L/day`)}
         ${detailRow("Estimated zones", design.zoneCount)}
+        ${detailRow("Emitter type", design.emitter.type)}
+        ${detailRow("Emitter rule", design.emitter.description)}
         ${detailRow("Main line", `${formatNumber(design.layout.mainLineMeters)} m - ${design.layout.mainPipeSize}`)}
         ${detailRow("Submain line", `${formatNumber(design.layout.submainMeters)} m - ${design.layout.submainPipeSize}`)}
         ${detailRow("Field laterals", `${formatNumber(design.layout.lateralMeters)} m - ${design.layout.lateralPipeSize}`)}
@@ -442,6 +484,7 @@ function redoSelectedSurvey() {
   els.clientPhone.value = survey.client.phone || "";
   els.farmLocation.value = survey.client.location || "";
   els.mainCrop.value = survey.client.crop || "";
+  els.cropCategory.value = survey.client.cropCategory || "vegetable";
   els.irrigationMethod.value = survey.client.irrigationMethod || "drip";
   els.rowSpacing.value = survey.client.rowSpacing || "";
   els.plantSpacing.value = survey.client.plantSpacing || "";
@@ -472,7 +515,7 @@ function requestSelectedSurveyQuotation() {
   const updatedSurveys = surveys.map((item) => {
     if (item.id !== survey.id) return item;
     const results = item.calculations || calculateSurveyResults(item);
-    const design = item.design || generateIrrigationDesign(item, results);
+    const design = getSurveyDesign(item, results);
     return {
       ...item,
       design: {
@@ -489,7 +532,7 @@ function requestSelectedSurveyQuotation() {
 
 function buildQuotationMailto(survey) {
   const results = survey.calculations || calculateSurveyResults(survey);
-  const design = survey.design || generateIrrigationDesign(survey, results);
+  const design = getSurveyDesign(survey, results);
   const lines = [
     "Hello Frasa Engineer,",
     "",
@@ -499,7 +542,9 @@ function buildQuotationMailto(survey) {
     `Phone: ${survey.client.phone || "Not added"}`,
     `Location: ${survey.client.location || "Not added"}`,
     `Crop: ${survey.client.crop || "Not added"}`,
+    `Crop category: ${getCropCategoryLabel(survey.client.cropCategory)}`,
     `Irrigation method: ${design.methodLabel}`,
+    `Emitter rule: ${design.emitter.description}`,
     `Area: ${Number.isFinite(results.garden.areaSquareMeters) ? `${formatNumber(results.garden.areaSquareMeters)} sq m` : "Not available"}`,
     `Daily water demand estimate: ${formatNumber(design.waterDemandLitersPerDay)} L/day`,
     `Zones: ${design.zoneCount}`,
@@ -516,7 +561,7 @@ function buildQuotationMailto(survey) {
 
 function buildReportHtml(survey) {
   const results = survey.calculations || calculateSurveyResults(survey);
-  const design = survey.design || generateIrrigationDesign(survey, results);
+  const design = getSurveyDesign(survey, results);
   return `<!doctype html>
     <html>
       <head>
@@ -549,6 +594,7 @@ function buildReportHtml(survey) {
           ${reportRow("Phone", survey.client.phone)}
           ${reportRow("Location", survey.client.location)}
           ${reportRow("Crop", survey.client.crop)}
+          ${reportRow("Crop category", getCropCategoryLabel(survey.client.cropCategory))}
           ${reportRow("Irrigation method", getIrrigationMethodLabel(survey.client.irrigationMethod))}
           ${reportRow("Row spacing", survey.client.rowSpacing)}
           ${reportRow("Plant spacing", survey.client.plantSpacing)}
@@ -610,6 +656,8 @@ function buildReportDesign(design) {
       ${reportRow("Method", design.methodLabel)}
       ${reportRow("Estimated daily crop water", `${formatNumber(design.waterDemandLitersPerDay)} L/day`)}
       ${reportRow("Estimated zones", design.zoneCount)}
+      ${reportRow("Emitter type", design.emitter.type)}
+      ${reportRow("Emitter rule", design.emitter.description)}
       ${reportRow("Main line", `${formatNumber(design.layout.mainLineMeters)} m - ${design.layout.mainPipeSize}`)}
       ${reportRow("Submain line", `${formatNumber(design.layout.submainMeters)} m - ${design.layout.submainPipeSize}`)}
       ${reportRow("Field laterals", `${formatNumber(design.layout.lateralMeters)} m - ${design.layout.lateralPipeSize}`)}
@@ -837,6 +885,8 @@ function calculateSurveyResults(survey) {
 function generateIrrigationDesign(survey, results = calculateSurveyResults(survey)) {
   const methodKey = irrigationMethods[survey.client?.irrigationMethod] ? survey.client.irrigationMethod : "drip";
   const method = irrigationMethods[methodKey];
+  const cropCategory = cropCategories[survey.client?.cropCategory] ? survey.client.cropCategory : "other";
+  const emitterRule = getEmitterRule(cropCategory, methodKey, method);
   const area = Number.isFinite(results.garden.areaSquareMeters)
     ? results.garden.areaSquareMeters
     : parseGardenSizeToSquareMeters(survey.client?.gardenSize);
@@ -848,13 +898,15 @@ function generateIrrigationDesign(survey, results = calculateSurveyResults(surve
   const mainLineMeters = Math.ceil((sourceToPump + pumpToTank + tankToGarden) * 1.1);
   const submainMeters = Math.ceil(Math.max(Math.sqrt(designArea), perimeter * 0.25));
   const rowSpacing = parseSpacingMeters(survey.client?.rowSpacing) || method.lateralSpacingFallbackMeters || 1;
+  const plantSpacing = parseSpacingMeters(survey.client?.plantSpacing);
   const lateralMeters = estimateLateralMeters(methodKey, method, designArea, rowSpacing);
   const zoneCount = Math.max(1, Math.ceil(designArea / method.zoneAreaSquareMeters));
   const waterDemandLitersPerDay = Math.ceil(designArea * method.cropWaterLitersPerSquareMeterPerDay);
-  const cropCount = estimateCropOrOutletCount(methodKey, method, designArea, rowSpacing, parseSpacingMeters(survey.client?.plantSpacing));
+  const cropCount = estimateCropOrOutletCount(methodKey, method, designArea, rowSpacing, plantSpacing, emitterRule);
   const boq = buildBoq({
     methodKey,
     method,
+    emitterRule,
     mainLineMeters,
     submainMeters,
     lateralMeters,
@@ -866,9 +918,17 @@ function generateIrrigationDesign(survey, results = calculateSurveyResults(surve
     generatedAt: new Date().toISOString(),
     method: methodKey,
     methodLabel: method.label,
+    cropCategory,
     designAreaSquareMeters: designArea,
     waterDemandLitersPerDay,
     zoneCount,
+    emitter: {
+      type: emitterRule.emitter,
+      spacingMeters: emitterRule.emitterSpacingMeters || null,
+      dischargeLph: emitterRule.dischargeLph || null,
+      drippersPerPlant: emitterRule.drippersPerPlant || null,
+      description: describeEmitterRule(emitterRule),
+    },
     layout: {
       mainLineMeters,
       submainMeters,
@@ -876,11 +936,40 @@ function generateIrrigationDesign(survey, results = calculateSurveyResults(surve
       mainPipeSize: method.mainPipeSize,
       submainPipeSize: method.submainPipeSize,
       lateralPipeSize: method.lateralPipeSize,
-      notes: buildLayoutNotes(methodKey, method, designArea, rowSpacing, zoneCount),
+      notes: buildLayoutNotes(methodKey, method, emitterRule, designArea, rowSpacing, zoneCount),
     },
     boq,
     quotationRequestedAt: survey.design?.quotationRequestedAt || null,
   };
+}
+
+function getEmitterRule(cropCategory, methodKey, method) {
+  if (cropIrrigationRules[cropCategory]?.[methodKey]) return cropIrrigationRules[cropCategory][methodKey];
+  if (methodKey === "drip") {
+    return {
+      emitter: "Inline",
+      emitterSpacingMeters: method.emitterSpacingMeters,
+      dischargeLph: method.emitterFlowLph,
+    };
+  }
+  if (methodKey === "sprinkler" || methodKey === "micro-sprinkler") {
+    return {
+      emitter: methodKey === "sprinkler" ? "Sprinkler" : "Micro-sprinkler",
+      emitterSpacingMeters: method.sprinklerSpacingMeters,
+      dischargeLph: method.sprinklerFlowLph,
+    };
+  }
+  return {
+    emitter: "Hose delivery point",
+    emitterSpacingMeters: method.basinSpacingMeters,
+  };
+}
+
+function describeEmitterRule(rule) {
+  if (rule.drippersPerPlant) return `${rule.emitter}, ${rule.drippersPerPlant} per plant`;
+  if (rule.emitterSpacingMeters && rule.dischargeLph) return `${rule.emitter}, ${formatNumber(rule.emitterSpacingMeters * 100)} cm spacing, ${formatNumber(rule.dischargeLph)} L/hr`;
+  if (rule.emitterSpacingMeters) return `${rule.emitter}, ${formatNumber(rule.emitterSpacingMeters)} m spacing`;
+  return rule.emitter;
 }
 
 function cleanDistance(value) {
@@ -913,10 +1002,14 @@ function estimateLateralMeters(methodKey, method, area, rowSpacing) {
   return Math.ceil(area / Math.max(rowSpacing || method.lateralSpacingFallbackMeters, 0.1));
 }
 
-function estimateCropOrOutletCount(methodKey, method, area, rowSpacing, plantSpacing) {
+function estimateCropOrOutletCount(methodKey, method, area, rowSpacing, plantSpacing, emitterRule) {
   if (!area) return 0;
   if (methodKey === "drip") {
-    const spacing = Math.max(method.emitterSpacingMeters, plantSpacing || method.emitterSpacingMeters);
+    if (emitterRule.drippersPerPlant) {
+      const plantCount = estimatePlantCount(area, rowSpacing, plantSpacing);
+      return Math.ceil(plantCount * emitterRule.drippersPerPlant);
+    }
+    const spacing = emitterRule.emitterSpacingMeters || method.emitterSpacingMeters;
     return Math.ceil(area / Math.max(rowSpacing, 0.1) / spacing);
   }
   if (methodKey === "sprinkler" || methodKey === "micro-sprinkler") {
@@ -925,9 +1018,15 @@ function estimateCropOrOutletCount(methodKey, method, area, rowSpacing, plantSpa
   return Math.ceil(area / (method.basinSpacingMeters ** 2));
 }
 
-function buildBoq({ methodKey, method, mainLineMeters, submainMeters, lateralMeters, cropCount, zoneCount }) {
+function estimatePlantCount(area, rowSpacing, plantSpacing) {
+  const safeRowSpacing = Math.max(rowSpacing || 1, 0.1);
+  const safePlantSpacing = Math.max(plantSpacing || safeRowSpacing, 0.1);
+  return Math.ceil(area / (safeRowSpacing * safePlantSpacing));
+}
+
+function buildBoq({ methodKey, method, emitterRule, mainLineMeters, submainMeters, lateralMeters, cropCount, zoneCount }) {
   const methodItem = methodKey === "drip"
-    ? { item: "Drip emitters / outlets", quantity: cropCount, unit: "pcs" }
+    ? { item: `${emitterRule.emitter} emitters / outlets`, quantity: cropCount, unit: "pcs" }
     : methodKey === "hose-basin"
       ? { item: "Hose delivery sets", quantity: Math.max(1, Math.ceil(cropCount / 120)), unit: "sets" }
       : { item: "Sprinklers / micro-sprinklers", quantity: cropCount, unit: "pcs" };
@@ -942,14 +1041,14 @@ function buildBoq({ methodKey, method, mainLineMeters, submainMeters, lateralMet
   ];
 }
 
-function buildLayoutNotes(methodKey, method, area, rowSpacing, zoneCount) {
+function buildLayoutNotes(methodKey, method, emitterRule, area, rowSpacing, zoneCount) {
   const notes = [
     `Use ${method.mainPipeSize} for source/pump/tank/garden connection and ${method.submainPipeSize} for distribution.`,
     `Divide the field into about ${zoneCount} operating zone(s) for easier pressure and flow control.`,
   ];
   if (methodKey === "drip") {
     notes.push(`Lay ${method.lateralPipeSize} along crop rows at about ${formatNumber(rowSpacing)} m row spacing.`);
-    notes.push(`Use drip outlets around ${formatNumber(method.emitterSpacingMeters)} m apart unless crop spacing requires adjustment.`);
+    notes.push(`Emitter rule: ${describeEmitterRule(emitterRule)}.`);
   } else if (methodKey === "sprinkler" || methodKey === "micro-sprinkler") {
     notes.push(`Place sprinklers on an approximate ${formatNumber(method.sprinklerSpacingMeters)} m by ${formatNumber(method.sprinklerSpacingMeters)} m grid.`);
   } else {
@@ -1278,6 +1377,7 @@ function renderReview() {
     reviewRow("Phone", els.clientPhone.value || "Not added"),
     reviewRow("Location", els.farmLocation.value || "Not added"),
     reviewRow("Crop", els.mainCrop.value || "Not added"),
+    reviewRow("Crop category", getCropCategoryLabel(els.cropCategory.value)),
     reviewRow("Irrigation method", getIrrigationMethodLabel(els.irrigationMethod.value)),
     reviewRow("Crop spacing", `${els.rowSpacing.value || "Rows not added"} / ${els.plantSpacing.value || "plants not added"}`),
     reviewRow("Boundary", `${appState.boundaryPoints.length} GPS points, ${appState.boundaryRejectedPoints} rejected`),
@@ -1305,6 +1405,7 @@ function saveSurvey(event) {
       phone: els.clientPhone.value.trim(),
       location: els.farmLocation.value.trim(),
       crop: els.mainCrop.value.trim(),
+      cropCategory: els.cropCategory.value,
       irrigationMethod: els.irrigationMethod.value,
       rowSpacing: els.rowSpacing.value.trim(),
       plantSpacing: els.plantSpacing.value.trim(),
