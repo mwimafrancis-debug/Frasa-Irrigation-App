@@ -2,219 +2,619 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+
+    <meta
+      name="theme-color"
+      content="#157347"
+    />
+
+    <meta
+      name="description"
+      content="Frasa Irrigation field survey application for capturing farmer information, farm boundaries, GPS points, photos, irrigation designs, and quotations."
+    />
+
     <title>Frasa Irrigation Survey</title>
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css" />
+
+    <link
+      rel="manifest"
+      href="manifest.webmanifest"
+    />
+
+    <link
+      rel="stylesheet"
+      href="styles.css"
+    />
+
+    <script
+      src="app.js"
+      defer
+    ></script>
   </head>
+
   <body>
     <div class="app">
       <header class="app-header">
         <div>
-          <p class="eyebrow">Frasa field survey</p>
+          <p class="eyebrow">
+            Frasa field survey
+          </p>
+
           <h1>Irrigation Survey</h1>
         </div>
-        <button id="logoutButton" class="ghost-button hidden">Log out</button>
+
+        <button
+          id="logoutButton"
+          class="ghost-button hidden"
+          type="button"
+        >
+          Log out
+        </button>
       </header>
 
       <main>
-        <section id="authView" class="view active">
+        <!-- Authentication view -->
+        <section
+          id="authView"
+          class="view active"
+        >
           <div class="hero-panel">
-            <h2>Start a survey from the farm</h2>
-            <p>Create an account or log in to capture farmer details, GPS points, photos, and notes.</p>
+            <h2>
+              Start a survey from the farm
+            </h2>
+
+            <p>
+              Create an account or log in to
+              capture farmer details, GPS points,
+              photos, irrigation designs, and
+              field notes.
+            </p>
           </div>
 
-          <div class="segmented" role="tablist" aria-label="Account action">
-            <button id="showLogin" class="active" type="button">Log in</button>
-            <button id="showSignup" type="button">Create account</button>
+          <div
+            class="segmented"
+            role="tablist"
+            aria-label="Account action"
+          >
+            <button
+              id="showLogin"
+              class="active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+            >
+              Log in
+            </button>
+
+            <button
+              id="showSignup"
+              type="button"
+              role="tab"
+              aria-selected="false"
+            >
+              Create account
+            </button>
           </div>
 
-          <form id="authForm" class="card form-stack">
-            <label id="nameField" class="hidden">
+          <form
+            id="authForm"
+            class="card form-stack"
+          >
+            <label
+              id="nameField"
+              class="hidden"
+            >
               Full name
-              <input id="fullName" type="text" autocomplete="name" />
+
+              <input
+                id="fullName"
+                type="text"
+                autocomplete="name"
+                maxlength="100"
+              />
             </label>
+
             <label>
               Phone or email
-              <input id="loginId" type="text" autocomplete="username" required />
+
+              <input
+                id="loginId"
+                type="text"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                maxlength="120"
+                required
+              />
             </label>
+
             <label>
               Password
-              <input id="password" type="password" autocomplete="current-password" required />
+
+              <input
+                id="password"
+                type="password"
+                autocomplete="current-password"
+                minlength="6"
+                required
+              />
             </label>
-            <button id="authSubmit" class="primary-button" type="submit">Log in</button>
-            <p id="authMessage" class="message"></p>
+
+            <button
+              id="authSubmit"
+              class="primary-button"
+              type="submit"
+            >
+              Log in
+            </button>
+
+            <p
+              id="authMessage"
+              class="message"
+              aria-live="polite"
+            ></p>
           </form>
         </section>
 
-        <section id="dashboardView" class="view">
+        <!-- Dashboard view -->
+        <section
+          id="dashboardView"
+          class="view"
+        >
           <div class="action-panel">
             <div>
-              <p class="eyebrow">Welcome</p>
-              <h2 id="welcomeName">Ready for field work</h2>
+              <p class="eyebrow">
+                Welcome
+              </p>
+
+              <h2 id="welcomeName">
+                Ready for field work
+              </h2>
             </div>
-            <button id="newSurveyButton" class="primary-button">New Survey</button>
+
+            <button
+              id="newSurveyButton"
+              class="primary-button"
+              type="button"
+            >
+              New Survey
+            </button>
           </div>
 
           <section class="card">
             <div class="section-heading">
               <h3>Saved Surveys</h3>
-              <span id="surveyCount" class="pill">0</span>
+
+              <span
+                id="surveyCount"
+                class="pill"
+              >
+                0
+              </span>
             </div>
-            <div id="surveyList" class="survey-list"></div>
+
+            <div
+              id="surveyList"
+              class="survey-list"
+            ></div>
           </section>
         </section>
 
-        <section id="surveyDetailView" class="view">
+        <!-- Saved survey details view -->
+        <section
+          id="surveyDetailView"
+          class="view"
+        >
           <div class="wizard-top">
-            <button id="backFromDetail" class="ghost-button" type="button">Back</button>
+            <button
+              id="backFromDetail"
+              class="ghost-button"
+              type="button"
+            >
+              Back
+            </button>
+
             <div>
-              <p class="eyebrow">Saved survey</p>
-              <h2 id="detailTitle">Survey details</h2>
+              <p class="eyebrow">
+                Saved survey
+              </p>
+
+              <h2 id="detailTitle">
+                Survey details
+              </h2>
             </div>
           </div>
 
           <div class="detail-actions">
-            <button id="redoSurveyButton" class="ghost-button" type="button">Redo survey</button>
-            <button id="downloadPdfButton" class="primary-button" type="button">Download PDF</button>
-            <button id="requestQuoteButton" class="primary-button" type="button">Request quotation</button>
+            <button
+              id="redoSurveyButton"
+              class="ghost-button"
+              type="button"
+            >
+              Redo survey
+            </button>
+
+            <button
+              id="downloadPdfButton"
+              class="primary-button"
+              type="button"
+            >
+              Download PDF
+            </button>
+
+            <button
+              id="requestQuoteButton"
+              class="primary-button"
+              type="button"
+            >
+              Request quotation
+            </button>
           </div>
 
           <div id="surveyDetailContent"></div>
         </section>
 
-        <section id="surveyView" class="view">
+        <!-- Survey wizard view -->
+        <section
+          id="surveyView"
+          class="view"
+        >
           <div class="wizard-top">
-            <button id="backToDashboard" class="ghost-button" type="button">Back</button>
+            <button
+              id="backToDashboard"
+              class="ghost-button"
+              type="button"
+            >
+              Back
+            </button>
+
             <div>
-              <p id="stepCounter" class="eyebrow">Step 1 of 6</p>
-              <h2 id="stepTitle">Client information</h2>
+              <p
+                id="stepCounter"
+                class="eyebrow"
+              >
+                Step 1 of 6
+              </p>
+
+              <h2 id="stepTitle">
+                Client information
+              </h2>
             </div>
           </div>
 
-          <div class="progress">
+          <div
+            class="progress"
+            aria-label="Survey progress"
+          >
             <div id="progressBar"></div>
           </div>
 
           <form id="surveyForm">
-            <section class="wizard-step active" data-step="0">
+            <!-- Step 1: Client information -->
+            <section
+              class="wizard-step active"
+              data-step="0"
+            >
               <div class="card form-stack">
                 <label>
                   Client / farmer name *
-                  <input id="clientName" type="text" required />
+
+                  <input
+                    id="clientName"
+                    type="text"
+                    autocomplete="name"
+                    maxlength="100"
+                    required
+                  />
                 </label>
+
                 <label>
                   Phone number *
-                  <input id="clientPhone" type="tel" required />
+
+                  <input
+                    id="clientPhone"
+                    type="tel"
+                    autocomplete="tel"
+                    inputmode="tel"
+                    maxlength="30"
+                    required
+                  />
                 </label>
+
                 <label>
                   Farm / village location *
-                  <input id="farmLocation" type="text" required />
+
+                  <input
+                    id="farmLocation"
+                    type="text"
+                    autocomplete="address-level2"
+                    maxlength="150"
+                    required
+                  />
                 </label>
+
                 <label>
                   Main crop
-                  <input id="mainCrop" type="text" placeholder="Tomato, maize, avocado..." />
+
+                  <input
+                    id="mainCrop"
+                    type="text"
+                    maxlength="100"
+                    placeholder="Tomato, maize, avocado..."
+                  />
                 </label>
+
                 <label>
                   Crop category
+
                   <select id="cropCategory">
-                    <option value="vegetable">Vegetable</option>
-                    <option value="coffee">Coffee</option>
-                    <option value="banana">Banana</option>
-                    <option value="other">Other</option>
+                    <option value="vegetable">
+                      Vegetable
+                    </option>
+
+                    <option value="coffee">
+                      Coffee
+                    </option>
+
+                    <option value="banana">
+                      Banana
+                    </option>
+
+                    <option value="other">
+                      Other
+                    </option>
                   </select>
                 </label>
+
                 <label>
-                  Irrigation method selected by farmer
+                  Irrigation method selected by
+                  farmer
+
                   <select id="irrigationMethod">
-                    <option value="drip">Drip irrigation</option>
-                    <option value="sprinkler">Sprinkler irrigation</option>
-                    <option value="micro-sprinkler">Micro-sprinkler irrigation</option>
-                    <option value="hose-basin">Hose / basin irrigation</option>
+                    <option value="drip">
+                      Drip irrigation
+                    </option>
+
+                    <option value="sprinkler">
+                      Sprinkler irrigation
+                    </option>
+
+                    <option value="micro-sprinkler">
+                      Micro-sprinkler irrigation
+                    </option>
+
+                    <option value="hose-basin">
+                      Hose / basin irrigation
+                    </option>
                   </select>
                 </label>
+
                 <div class="field-pair">
                   <label>
                     Spacing between rows
-                    <input id="rowSpacing" type="text" placeholder="Example: 75 cm or 1 m" />
+
+                    <input
+                      id="rowSpacing"
+                      type="text"
+                      inputmode="decimal"
+                      maxlength="30"
+                      placeholder="Example: 75 cm or 1 m"
+                    />
                   </label>
+
                   <label>
                     Spacing between plants
-                    <input id="plantSpacing" type="text" placeholder="Example: 30 cm" />
+
+                    <input
+                      id="plantSpacing"
+                      type="text"
+                      inputmode="decimal"
+                      maxlength="30"
+                      placeholder="Example: 30 cm"
+                    />
                   </label>
                 </div>
+
                 <label>
                   Approximate garden size
-                  <input id="gardenSize" type="text" placeholder="Example: 1 acre or unknown" />
+
+                  <input
+                    id="gardenSize"
+                    type="text"
+                    inputmode="decimal"
+                    maxlength="50"
+                    placeholder="Example: 1 acre, 0.5 ha or 4000 sq m"
+                  />
                 </label>
-                <p id="clientInfoMessage" class="message"></p>
+
+                <p
+                  id="clientInfoMessage"
+                  class="message"
+                  aria-live="polite"
+                ></p>
               </div>
             </section>
 
-            <section class="wizard-step" data-step="1">
+            <!-- Step 2: Boundary -->
+            <section
+              class="wizard-step"
+              data-step="1"
+            >
               <div class="card">
                 <h3>Garden boundary</h3>
-                <p class="help-text">Stand at the edge of the garden, start tracking, then walk around the boundary. Stop tracking when you return to the start.</p>
+
+                <p class="help-text">
+                  Stand at the edge of the garden,
+                  start tracking, then walk around
+                  the boundary. Stop tracking when
+                  you return to the starting point.
+                </p>
+
                 <div class="capture-grid">
-                  <button id="boundaryTrackButton" class="primary-button" type="button">Start boundary tracking</button>
+                  <button
+                    id="boundaryTrackButton"
+                    class="primary-button"
+                    type="button"
+                  >
+                    Start boundary tracking
+                  </button>
+
                   <div class="fixed-setting">
-                    GPS track point every <strong>1 m</strong>
+                    GPS track point every
+                    <strong>1 m</strong>
                   </div>
                 </div>
-                <div id="boundaryStatus" class="status-box">Boundary not started</div>
+
+                <div
+                  id="boundaryStatus"
+                  class="status-box"
+                  aria-live="polite"
+                >
+                  Boundary not started
+                </div>
+
                 <div class="mini-map">
-                  <svg id="boundaryPreview" viewBox="0 0 320 220" role="img" aria-label="Boundary preview"></svg>
+                  <svg
+                    id="boundaryPreview"
+                    viewBox="0 0 320 220"
+                    role="img"
+                    aria-label="Boundary preview"
+                  ></svg>
                 </div>
               </div>
             </section>
 
-            <section class="wizard-step" data-step="2">
+            <!-- Step 3: GPS points -->
+            <section
+              class="wizard-step"
+              data-step="2"
+            >
               <div class="card">
                 <h3>Key GPS points</h3>
-                <p class="help-text">Go to each place, capture the GPS point, and add a photo where needed.</p>
-                <div id="gpsPointList" class="capture-list"></div>
+
+                <p class="help-text">
+                  Go to each place, capture the GPS
+                  point, and add a photo where
+                  needed.
+                </p>
+
+                <div
+                  id="gpsPointList"
+                  class="capture-list"
+                ></div>
               </div>
             </section>
 
-            <section class="wizard-step" data-step="3">
+            <!-- Step 4: General photos -->
+            <section
+              class="wizard-step"
+              data-step="3"
+            >
               <div class="card">
                 <h3>Photos</h3>
-                <p class="help-text">Add general site photos that are not tied to a specific GPS point.</p>
-                <div id="photoList" class="photo-list"></div>
+
+                <p class="help-text">
+                  Add general site photos that are
+                  not tied to a specific GPS point.
+                </p>
+
+                <div
+                  id="photoList"
+                  class="photo-list"
+                ></div>
               </div>
             </section>
 
-            <section class="wizard-step" data-step="4">
+            <!-- Step 5: Notes -->
+            <section
+              class="wizard-step"
+              data-step="4"
+            >
               <div class="card form-stack">
                 <label>
                   General notes
-                  <textarea id="generalNotes" rows="5" placeholder="Water availability, farmer goals, soil observations, access issues..."></textarea>
+
+                  <textarea
+                    id="generalNotes"
+                    rows="5"
+                    maxlength="2000"
+                    placeholder="Water availability, farmer goals, soil observations, access issues..."
+                  ></textarea>
                 </label>
+
                 <label>
                   Staff recommendation
-                  <textarea id="staffNotes" rows="4" placeholder="Optional notes for Frasa team"></textarea>
+
+                  <textarea
+                    id="staffNotes"
+                    rows="4"
+                    maxlength="2000"
+                    placeholder="Optional notes for the Frasa team"
+                  ></textarea>
                 </label>
               </div>
             </section>
 
-            <section class="wizard-step" data-step="5">
+            <!-- Step 6: Review -->
+            <section
+              class="wizard-step"
+              data-step="5"
+            >
               <div class="card review-card">
                 <h3>Review survey</h3>
-                <div id="reviewSummary" class="review-summary"></div>
-                <button id="saveSurveyButton" class="primary-button wide" type="submit">Save survey</button>
-                <p id="saveMessage" class="message"></p>
+
+                <div
+                  id="reviewSummary"
+                  class="review-summary"
+                ></div>
+
+                <button
+                  id="saveSurveyButton"
+                  class="primary-button wide"
+                  type="submit"
+                >
+                  Save survey
+                </button>
+
+                <p
+                  id="saveMessage"
+                  class="message"
+                  aria-live="polite"
+                ></p>
               </div>
             </section>
 
             <div class="wizard-actions">
-              <button id="prevStep" class="ghost-button" type="button">Previous</button>
-              <button id="nextStep" class="primary-button" type="button">Next</button>
+              <button
+                id="prevStep"
+                class="ghost-button"
+                type="button"
+              >
+                Previous
+              </button>
+
+              <button
+                id="nextStep"
+                class="primary-button"
+                type="button"
+              >
+                Next
+              </button>
             </div>
           </form>
         </section>
       </main>
     </div>
 
-    <script src="app.js"></script>
+    <noscript>
+      <p>
+        JavaScript must be enabled to use the
+        Frasa Irrigation Survey application.
+      </p>
+    </noscript>
   </body>
 </html>
