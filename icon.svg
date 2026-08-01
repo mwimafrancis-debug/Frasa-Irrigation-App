@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+  <title id="title">Frasa Irrigation Survey</title>
+
+  <desc id="description">
+    Green Frasa irrigation application icon with a water drop and plant.
+  </desc>
+
+  <rect width="512" height="512" rx="112" fill="#157347"></rect>
+
+  <circle cx="256" cy="256" r="180" fill="#0f5534"></circle>
+
+  <path d="M256 82
+       C226 132 166 204 166 279
+       C166 329 206 370 256 370
+       C306 370 346 329 346 279
+       C346 204 286 132 256 82Z" fill="#ffffff"></path>
+
+  <path d="M252 316
+       C230 276 212 248 174 230
+       C212 224 246 238 266 266
+       C274 228 300 198 340 188
+       C326 230 302 264 270 288
+       L270 340
+       L252 340Z" fill="#62bd7c"></path>
+
+  <path d="M218 390
+       H294" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round"></path>
+</svg>
