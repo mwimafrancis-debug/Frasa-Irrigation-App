@@ -4338,3 +4338,27 @@ if (addRequiredEventListeners()) {
   updateStep();
   restoreSession();
 }
+/*
+ * Register the Frasa service worker so the application can
+ * load its interface while offline.
+ */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registration =
+        await navigator.serviceWorker.register(
+          "./service-worker.js",
+        );
+
+      console.log(
+        "Frasa offline service registered:",
+        registration.scope,
+      );
+    } catch (error) {
+      console.error(
+        "Frasa offline service could not be registered:",
+        error,
+      );
+    }
+  });
+}
