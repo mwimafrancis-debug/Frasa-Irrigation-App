@@ -1,13 +1,14 @@
 {
   "name": "Frasa Irrigation Survey",
   "short_name": "Frasa Survey",
-  "description": "Frasa field application for capturing farm surveys, GPS boundaries, irrigation designs, photos, reports, and quotations.",
+  "description": "Mobile field survey application for capturing farm boundaries, GPS points, photos, irrigation designs, reports, and quotations.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f8fbf8",
   "theme_color": "#157347",
+  "prefer_related_applications": false,
   "categories": [
     "business",
     "productivity",
@@ -22,3 +23,7 @@
     }
   ]
 }
+
+
+
+
