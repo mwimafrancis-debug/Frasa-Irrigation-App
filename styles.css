@@ -1048,3 +1048,28 @@ noscript p {
     transition-duration: 0.01ms !important;
   }
 }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-actions button {
+  min-height: 42px;
+  padding-right: 12px;
+  padding-left: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-actions button {
+    min-height: 40px;
+    padding-right: 9px;
+    padding-left: 9px;
+    font-size: 0.8rem;
+  }
+}
