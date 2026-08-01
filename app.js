@@ -4362,3 +4362,156 @@ if ("serviceWorker" in navigator) {
     }
   });
 }
+/*
+ * Frasa browser installation
+ *
+ * On supported Android and desktop browsers, this displays
+ * the browser's native application installation prompt.
+ *
+ * On iPhone and unsupported browsers, it explains how to
+ * add the application to the home screen manually.
+ */
+
+let deferredInstallPrompt = null;
+
+const installAppButton =
+  document.querySelector("#installAppButton");
+
+function isRunningAsInstalledApp() {
+  return (
+    window.matchMedia(
+      "(display-mode: standalone)",
+    ).matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function isIosDevice() {
+  return /iphone|ipad|ipod/i.test(
+    window.navigator.userAgent,
+  );
+}
+
+function showInstallAppButton() {
+  if (
+    !installAppButton ||
+    isRunningAsInstalledApp()
+  ) {
+    return;
+  }
+
+  installAppButton.classList.remove(
+    "hidden",
+  );
+
+  installAppButton.textContent =
+    isIosDevice()
+      ? "Add to Home"
+      : "Install App";
+}
+
+function hideInstallAppButton() {
+  installAppButton?.classList.add(
+    "hidden",
+  );
+}
+
+/*
+ * Chromium browsers fire this event when the PWA meets
+ * the installation requirements.
+ */
+window.addEventListener(
+  "beforeinstallprompt",
+  (event) => {
+    event.preventDefault();
+
+    deferredInstallPrompt = event;
+
+    showInstallAppButton();
+  },
+);
+
+installAppButton?.addEventListener(
+  "click",
+  async () => {
+    /*
+     * Use the native browser installation window when it
+     * is available.
+     */
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+
+      try {
+        const choice =
+          await deferredInstallPrompt.userChoice;
+
+        if (choice.outcome === "accepted") {
+          hideInstallAppButton();
+        }
+      } catch (error) {
+        console.error(
+          "Installation prompt failed:",
+          error,
+        );
+      }
+
+      deferredInstallPrompt = null;
+      return;
+    }
+
+    /*
+     * iPhone and iPad do not provide the same automatic
+     * installation prompt.
+     */
+    if (isIosDevice()) {
+      alert(
+        "To install Frasa Survey: tap the browser Share button, then choose Add to Home Screen.",
+      );
+      return;
+    }
+
+    /*
+     * Fallback for browsers that allow installation through
+     * their menu but do not provide beforeinstallprompt.
+     */
+    alert(
+      "Open your browser menu and choose Install app or Add to Home screen.",
+    );
+  },
+);
+
+/*
+ * Hide the installation button after successful installation.
+ */
+window.addEventListener(
+  "appinstalled",
+  () => {
+    deferredInstallPrompt = null;
+
+    hideInstallAppButton();
+
+    console.log(
+      "Frasa Survey was installed successfully.",
+    );
+  },
+);
+
+/*
+ * Show a fallback installation button when the browser does
+ * not fire beforeinstallprompt.
+ */
+window.addEventListener(
+  "load",
+  () => {
+    if (isRunningAsInstalledApp()) {
+      hideInstallAppButton();
+      return;
+    }
+
+    window.setTimeout(() => {
+      if (!deferredInstallPrompt) {
+        showInstallAppButton();
+      }
+    }, 1800);
+  },
+);
