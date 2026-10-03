@@ -1,814 +1,1018 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
+<head>
+  <meta charset="utf-8">
 
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  >
 
-    <meta
-      name="theme-color"
-      content="#157347"
-    />
+  <meta
+    name="theme-color"
+    content="#157347"
+  >
 
-    <meta
-      name="description"
-      content="FRASA Irrigation provides practical irrigation and farm water solutions for farmers."
-    />
+  <meta
+    name="description"
+    content="FRASA Irrigation — irrigation installation, farm assessment, maintenance and agricultural water solutions."
+  >
 
-    <title>FRASA Irrigation</title>
+  <title>FRASA Irrigation</title>
 
-    <link
-      rel="manifest"
-      href="manifest.webmanifest"
-    />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
 
-    <link
-      rel="icon"
-      href="icon.svg"
-      type="image/svg+xml"
-    />
+  <script src="app.js" defer></script>
+</head>
 
-    <link
-      rel="stylesheet"
-      href="styles.css"
-    />
+<body>
 
-    <script
-      src="app.js"
-      defer
-    ></script>
-  </head>
+<div class="app">
 
-  <body>
+  <!-- =========================================================
+       HEADER
+  ========================================================== -->
 
-    <!-- =========================================
-         APPLICATION
-    ========================================== -->
+  <header class="app-header">
 
-    <div id="app">
+    <a
+      href="#"
+      id="brandButton"
+      class="brand"
+      aria-label="FRASA home"
+    >
+      <span class="brand-mark">F</span>
 
-      <!-- =======================================
-           HEADER
-      ======================================== -->
+      <span>
+        <strong>FRASA</strong>
+        <small>Irrigation</small>
+      </span>
+    </a>
 
-      <header class="app-header">
+    <div class="header-actions">
 
-        <a
-          href="#"
-          id="logoLink"
-          class="brand"
-          aria-label="FRASA Irrigation home"
-        >
-          <span class="brand-mark">F</span>
+      <button
+        id="installAppButton"
+        class="primary-button hidden"
+        type="button"
+      >
+        Install App
+      </button>
 
-          <span class="brand-text">
-            <strong>FRASA</strong>
-            <small>Irrigation</small>
-          </span>
-        </a>
+      <button
+        id="logoutButton"
+        class="ghost-button hidden"
+        type="button"
+      >
+        Log out
+      </button>
 
-        <button
-          id="menuButton"
-          class="icon-button"
-          type="button"
-          aria-label="Open menu"
-          aria-expanded="false"
-        >
-          ☰
-        </button>
+    </div>
 
-        <nav
-          id="mainNavigation"
-          class="main-navigation"
-          aria-label="Main navigation"
-        >
+  </header>
+
+
+  <!-- =========================================================
+       PUBLIC HOME
+  ========================================================== -->
+
+  <main>
+
+    <section
+      id="homeView"
+      class="view active"
+    >
+
+      <div class="hero-panel hero-home">
+
+        <p class="eyebrow">
+          FRASA IRRIGATION
+        </p>
+
+        <h1>
+          Better irrigation.
+          Better farming.
+        </h1>
+
+        <p class="hero-text">
+          Professional irrigation solutions,
+          farm assessments, installation and
+          maintenance services.
+        </p>
+
+        <div class="hero-actions">
+
           <button
+            id="heroRequestButton"
+            class="primary-button"
             type="button"
-            data-view="homeView"
           >
-            Home
+            Request a Service
           </button>
 
           <button
+            id="heroLoginButton"
+            class="ghost-button"
             type="button"
-            data-view="servicesView"
-          >
-            Services
-          </button>
-
-          <button
-            type="button"
-            data-view="aboutView"
-          >
-            About
-          </button>
-
-          <button
-            type="button"
-            data-view="contactView"
-          >
-            Contact
-          </button>
-
-          <button
-            id="navLoginButton"
-            type="button"
-            data-view="authView"
           >
             Customer Login
           </button>
-        </nav>
 
-      </header>
+        </div>
+
+      </div>
 
 
-      <!-- =======================================
-           MAIN CONTENT
-      ======================================== -->
+      <section class="feature-grid">
 
-      <main>
+        <article class="feature-card">
+          <span class="feature-icon">💧</span>
+          <h3>Irrigation</h3>
+          <p>
+            Drip, sprinkler and other
+            irrigation solutions.
+          </p>
+        </article>
 
-        <!-- =====================================
-             HOME
-        ====================================== -->
+        <article class="feature-card">
+          <span class="feature-icon">🌱</span>
+          <h3>Farm Assessment</h3>
+          <p>
+            Assess your farm and determine
+            suitable irrigation requirements.
+          </p>
+        </article>
 
-        <section
-          id="homeView"
-          class="view active"
+        <article class="feature-card">
+          <span class="feature-icon">🔧</span>
+          <h3>Maintenance</h3>
+          <p>
+            Installation support and
+            irrigation system maintenance.
+          </p>
+        </article>
+
+      </section>
+
+
+      <section class="card marketing-section">
+
+        <p class="eyebrow">
+          HOW IT WORKS
+        </p>
+
+        <h2>
+          Get started with FRASA
+        </h2>
+
+        <div class="steps-grid">
+
+          <div>
+            <span>1</span>
+            <h3>Request</h3>
+            <p>
+              Tell us what your farm needs.
+            </p>
+          </div>
+
+          <div>
+            <span>2</span>
+            <h3>Assessment</h3>
+            <p>
+              Our team assesses your farm.
+            </p>
+          </div>
+
+          <div>
+            <span>3</span>
+            <h3>Solution</h3>
+            <p>
+              FRASA develops the appropriate
+              irrigation solution.
+            </p>
+          </div>
+
+        </div>
+
+      </section>
+
+    </section>
+
+
+    <!-- =======================================================
+         SERVICE REQUEST
+    ======================================================== -->
+
+    <section
+      id="serviceRequestView"
+      class="view"
+    >
+
+      <div class="wizard-top">
+
+        <button
+          id="backFromRequest"
+          class="ghost-button"
+          type="button"
         >
+          Back
+        </button>
 
-          <div class="hero">
+        <div>
+          <p class="eyebrow">
+            FRASA SERVICE
+          </p>
 
-            <div class="hero-content">
+          <h2>
+            Request a service
+          </h2>
+        </div>
 
-              <p class="eyebrow">
-                FRASA IRRIGATION
-              </p>
+      </div>
 
-              <h1>
-                Better irrigation.
-                <span>Better farming.</span>
-              </h1>
 
-              <p class="hero-description">
-                Practical irrigation and water
-                management solutions designed around
-                your farm.
-              </p>
+      <div class="hero-panel">
 
-              <div class="hero-actions">
+        <h2>
+          Tell us about your farm
+        </h2>
 
-                <button
-                  id="heroRequestButton"
-                  class="primary-button"
-                  type="button"
-                >
-                  Request a Service
-                </button>
+        <p>
+          Submit your request and a FRASA
+          representative can contact you.
+        </p>
 
-                <button
-                  id="heroLoginButton"
-                  class="secondary-button"
-                  type="button"
-                >
-                  Customer Login
-                </button>
+      </div>
 
-              </div>
 
-            </div>
+      <form
+        id="serviceRequestForm"
+        class="card form-stack"
+      >
 
-          </div>
+        <label>
+          Full name *
 
-
-          <!-- Services preview -->
-
-          <section class="section">
-
-            <div class="section-heading">
-
-              <div>
-                <p class="eyebrow">
-                  WHAT WE DO
-                </p>
-
-                <h2>
-                  Irrigation solutions for your farm
-                </h2>
-              </div>
-
-              <button
-                class="text-button"
-                type="button"
-                data-view="servicesView"
-              >
-                View all
-              </button>
-
-            </div>
-
-
-            <div class="service-grid">
-
-              <article class="service-card">
-
-                <div class="service-icon">
-                  💧
-                </div>
-
-                <h3>
-                  Irrigation Installation
-                </h3>
-
-                <p>
-                  Plan and install irrigation systems
-                  suited to your farm and crops.
-                </p>
-
-              </article>
-
-
-              <article class="service-card">
-
-                <div class="service-icon">
-                  🌱
-                </div>
-
-                <h3>
-                  Farm Assessment
-                </h3>
-
-                <p>
-                  Assess your farm, water source,
-                  crops and irrigation requirements.
-                </p>
-
-              </article>
-
-
-              <article class="service-card">
-
-                <div class="service-icon">
-                  🔧
-                </div>
-
-                <h3>
-                  Maintenance
-                </h3>
-
-                <p>
-                  Keep your irrigation system working
-                  efficiently through maintenance and
-                  support.
-                </p>
-
-              </article>
-
-
-              <article class="service-card">
-
-                <div class="service-icon">
-                  💦
-                </div>
-
-                <h3>
-                  Water & Pump Solutions
-                </h3>
-
-                <p>
-                  Solutions for pumps, tanks, water
-                  sources and farm distribution.
-                </p>
-
-              </article>
-
-            </div>
-
-          </section>
-
-
-          <!-- Why FRASA -->
-
-          <section class="section feature-section">
-
-            <div class="feature-content">
-
-              <p class="eyebrow">
-                WHY FRASA
-              </p>
-
-              <h2>
-                We start with your farm.
-              </h2>
-
-              <p>
-                Every farm has different crops, soil,
-                water availability and irrigation
-                requirements. FRASA helps assess those
-                conditions before recommending a
-                practical solution.
-              </p>
-
-              <ul class="feature-list">
-
-                <li>
-                  Farm-focused assessment
-                </li>
-
-                <li>
-                  Practical irrigation designs
-                </li>
-
-                <li>
-                  Installation and maintenance
-                </li>
-
-                <li>
-                  Ongoing technical support
-                </li>
-
-              </ul>
-
-            </div>
-
-          </section>
-
-
-          <!-- CTA -->
-
-          <section class="cta-section">
-
-            <p class="eyebrow">
-              GET STARTED
-            </p>
-
-            <h2>
-              Need irrigation for your farm?
-            </h2>
-
-            <p>
-              Tell us about your farm and the
-              service you need.
-            </p>
-
-            <button
-              id="ctaRequestButton"
-              class="primary-button"
-              type="button"
-            >
-              Request a Service
-            </button>
-
-          </section>
-
-        </section>
-
-
-        <!-- =====================================
-             SERVICES
-        ====================================== -->
-
-        <section
-          id="servicesView"
-          class="view"
-        >
-
-          <div class="page-header">
-
-            <p class="eyebrow">
-              FRASA SERVICES
-            </p>
-
-            <h1>
-              Irrigation and farm water solutions
-            </h1>
-
-            <p>
-              Tell us what your farm needs and our
-              team can help assess the appropriate
-              solution.
-            </p>
-
-          </div>
-
-
-          <div class="service-list">
-
-            <article class="large-service-card">
-
-              <div class="service-icon">
-                💧
-              </div>
-
-              <div>
-                <h2>
-                  Irrigation Installation
-                </h2>
-
-                <p>
-                  Irrigation system planning and
-                  installation for different farm
-                  sizes and crop requirements.
-                </p>
-              </div>
-
-            </article>
-
-
-            <article class="large-service-card">
-
-              <div class="service-icon">
-                🌱
-              </div>
-
-              <div>
-                <h2>
-                  Farm Irrigation Assessment
-                </h2>
-
-                <p>
-                  Farm assessment including location,
-                  crop information, water source,
-                  irrigation requirements and field
-                  measurements.
-                </p>
-              </div>
-
-            </article>
-
-
-            <article class="large-service-card">
-
-              <div class="service-icon">
-                🔧
-              </div>
-
-              <div>
-                <h2>
-                  Irrigation Maintenance
-                </h2>
-
-                <p>
-                  Inspection, maintenance and support
-                  for existing irrigation systems.
-                </p>
-              </div>
-
-            </article>
-
-
-            <article class="large-service-card">
-
-              <div class="service-icon">
-                💦
-              </div>
-
-              <div>
-                <h2>
-                  Pump & Water Systems
-                </h2>
-
-                <p>
-                  Assistance with farm pumps, tanks,
-                  water sources and distribution
-                  systems.
-                </p>
-              </div>
-
-            </article>
-
-
-            <article class="large-service-card">
-
-              <div class="service-icon">
-                📐
-              </div>
-
-              <div>
-                <h2>
-                  Irrigation Consultancy
-                </h2>
-
-                <p>
-                  Technical guidance for farmers
-                  planning new irrigation projects or
-                  improving existing systems.
-                </p>
-              </div>
-
-            </article>
-
-          </div>
-
-
-          <div class="center-action">
-
-            <button
-              class="primary-button"
-              type="button"
-              data-view="serviceRequestView"
-            >
-              Request a Service
-            </button>
-
-          </div>
-
-        </section>
-
-
-        <!-- =====================================
-             ABOUT
-        ====================================== -->
-
-        <section
-          id="aboutView"
-          class="view"
-        >
-
-          <div class="page-header">
-
-            <p class="eyebrow">
-              ABOUT FRASA
-            </p>
-
-            <h1>
-              Practical irrigation for productive
-              farms.
-            </h1>
-
-            <p>
-              FRASA provides irrigation and farm
-              water solutions designed around real
-              field conditions.
-            </p>
-
-          </div>
-
-
-          <div class="about-card card">
-
-            <h2>
-              Our approach
-            </h2>
-
-            <p>
-              We begin by understanding the farm:
-              its size, crops, water source, soil,
-              location and irrigation requirements.
-            </p>
-
-            <p>
-              This information helps our team develop
-              practical solutions that can be installed,
-              maintained and improved as the farm
-              grows.
-            </p>
-
-          </div>
-
-
-          <div class="about-grid">
-
-            <div class="card">
-
-              <h3>
-                Farm first
-              </h3>
-
-              <p>
-                Solutions are based on the conditions
-                of each farm.
-              </p>
-
-            </div>
-
-            <div class="card">
-
-              <h3>
-                Practical solutions
-              </h3>
-
-              <p>
-                We focus on systems farmers can
-                actually operate and maintain.
-              </p>
-
-            </div>
-
-            <div class="card">
-
-              <h3>
-                Ongoing support
-              </h3>
-
-              <p>
-                FRASA can continue supporting the
-                system after installation.
-              </p>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        <!-- =====================================
-             CONTACT
-        ====================================== -->
-
-        <section
-          id="contactView"
-          class="view"
-        >
-
-          <div class="page-header">
-
-            <p class="eyebrow">
-              CONTACT FRASA
-            </p>
-
-            <h1>
-              Let's discuss your farm.
-            </h1>
-
-            <p>
-              Contact FRASA about irrigation,
-              maintenance, farm assessment or other
-              agricultural water solutions.
-            </p>
-
-          </div>
-
-
-          <div class="contact-grid">
-
-            <div class="card">
-
-              <h2>
-                Contact information
-              </h2>
-
-              <div class="contact-item">
-
-                <span>
-                  📞
-                </span>
-
-                <div>
-                  <strong>
-                    Phone
-                  </strong>
-
-                  <a
-                    id="contactPhone"
-                    href="tel:+256000000000"
-                  >
-                    +256 000 000 000
-                  </a>
-                </div>
-
-              </div>
-
-
-              <div class="contact-item">
-
-                <span>
-                  ✉️
-                </span>
-
-                <div>
-                  <strong>
-                    Email
-                  </strong>
-
-                  <a
-                    id="contactEmail"
-                    href="mailto:info@frasa.com"
-                  >
-                    info@frasa.com
-                  </a>
-                </div>
-
-              </div>
-
-
-              <div class="contact-item">
-
-                <span>
-                  📍
-                </span>
-
-                <div>
-                  <strong>
-                    Service area
-                  </strong>
-
-                  <span id="contactLocation">
-                    Uganda
-                  </span>
-                </div>
-
-              </div>
-
-            </div>
-
-
-            <div class="card">
-
-              <h2>
-                Need a service?
-              </h2>
-
-              <p>
-                The fastest way to get started is to
-                submit your farm details through our
-                service request form.
-              </p>
-
-              <button
-                class="primary-button wide"
-                type="button"
-                data-view="serviceRequestView"
-              >
-                Request a Service
-              </button>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        <!-- =====================================
-             SERVICE REQUEST
-        ====================================== -->
-
-        <section
-          id="serviceRequestView"
-          class="view"
-        >
-
-          <div class="page-header">
-
-            <button
-              class="back-button"
-              type="button"
-              data-view="homeView"
-            >
-              ← Back
-            </button>
-
-            <p class="eyebrow">
-              FRASA SERVICE REQUEST
-            </p>
-
-            <h1>
-              Tell us about your farm.
-            </h1>
-
-            <p>
-              Submit your request and a FRASA
-              representative will contact you.
-            </p>
-
-          </div>
-
-
-          <form
-            id="serviceRequestForm"
-            class="card form-stack"
+          <input
+            id="requestName"
+            type="text"
+            autocomplete="name"
+            maxlength="100"
+            required
           >
+        </label>
 
-            <div class="form-section">
 
-              <h2>
-                Your information
-              </h2>
+        <label>
+          Phone number *
 
-              <p class="help-text">
-                We need these details so our team
-                can contact you.
-              </p>
+          <input
+            id="requestPhone"
+            type="tel"
+            autocomplete="tel"
+            inputmode="tel"
+            maxlength="30"
+            required
+          >
+        </label>
 
-            </div>
 
+        <label>
+          Email
+
+          <input
+            id="requestEmail"
+            type="email"
+            autocomplete="email"
+            maxlength="120"
+          >
+        </label>
+
+
+        <label>
+          Farm / village location *
+
+          <input
+            id="requestLocation"
+            type="text"
+            maxlength="150"
+            required
+          >
+        </label>
+
+
+        <button
+          id="captureRequestLocation"
+          class="secondary-button"
+          type="button"
+        >
+          Use My GPS Location
+        </button>
+
+        <p
+          id="requestLocationStatus"
+          class="message"
+          aria-live="polite"
+        ></p>
+
+
+        <label>
+          Service required *
+
+          <select
+            id="requestService"
+            required
+          >
+            <option value="">
+              Select a service
+            </option>
+
+            <option value="Irrigation installation">
+              Irrigation installation
+            </option>
+
+            <option value="Farm irrigation assessment">
+              Farm irrigation assessment
+            </option>
+
+            <option value="Irrigation maintenance">
+              Irrigation maintenance
+            </option>
+
+            <option value="Pump / water system">
+              Pump / water system
+            </option>
+
+            <option value="Irrigation consultation">
+              Irrigation consultation
+            </option>
+
+            <option value="Other">
+              Other
+            </option>
+          </select>
+        </label>
+
+
+        <label>
+          Farm size
+
+          <input
+            id="requestFarmSize"
+            type="text"
+            inputmode="decimal"
+            maxlength="50"
+            placeholder="Example: 2 acres"
+          >
+        </label>
+
+
+        <label>
+          Main crop
+
+          <input
+            id="requestCrop"
+            type="text"
+            maxlength="100"
+            placeholder="Example: tomatoes"
+          >
+        </label>
+
+
+        <label>
+          Existing irrigation system
+
+          <select id="requestExistingSystem">
+
+            <option value="None">
+              None
+            </option>
+
+            <option value="Drip">
+              Drip
+            </option>
+
+            <option value="Sprinkler">
+              Sprinkler
+            </option>
+
+            <option value="Micro-sprinkler">
+              Micro-sprinkler
+            </option>
+
+            <option value="Hose / basin">
+              Hose / basin
+            </option>
+
+            <option value="Other">
+              Other
+            </option>
+
+          </select>
+
+        </label>
+
+
+        <label>
+          Tell us more
+
+          <textarea
+            id="requestDescription"
+            rows="5"
+            maxlength="2000"
+            placeholder="Describe what you need..."
+          ></textarea>
+        </label>
+
+
+        <button
+          class="primary-button wide"
+          type="submit"
+        >
+          Send Service Request
+        </button>
+
+
+        <p
+          id="serviceRequestMessage"
+          class="message"
+          aria-live="polite"
+        ></p>
+
+      </form>
+
+    </section>
+
+
+    <!-- =======================================================
+         REQUEST SUCCESS
+    ======================================================== -->
+
+    <section
+      id="requestSuccessView"
+      class="view"
+    >
+
+      <div class="success-panel">
+
+        <div class="success-icon">
+          ✓
+        </div>
+
+        <p class="eyebrow">
+          REQUEST RECEIVED
+        </p>
+
+        <h2>
+          Thank you for contacting FRASA
+        </h2>
+
+        <p>
+          Your service request has been
+          successfully recorded.
+        </p>
+
+        <div class="request-number-box">
+
+          <span>
+            Request number
+          </span>
+
+          <strong id="successRequestNumber">
+            FRASA-0000
+          </strong>
+
+        </div>
+
+        <p id="successRequestSummary"></p>
+
+        <div class="hero-actions">
+
+          <button
+            id="successHomeButton"
+            class="primary-button"
+            type="button"
+          >
+            Back to FRASA
+          </button>
+
+          <button
+            id="successLoginButton"
+            class="ghost-button"
+            type="button"
+          >
+            Customer Login
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- =======================================================
+         CUSTOMER AUTH
+    ======================================================== -->
+
+    <section
+      id="customerAuthView"
+      class="view"
+    >
+
+      <div class="wizard-top">
+
+        <button
+          id="backFromCustomerAuth"
+          class="ghost-button"
+          type="button"
+        >
+          Back
+        </button>
+
+        <div>
+          <p class="eyebrow">
+            CUSTOMER
+          </p>
+
+          <h2>
+            My FRASA
+          </h2>
+        </div>
+
+      </div>
+
+
+      <div class="segmented">
+
+        <button
+          id="customerLoginTab"
+          class="active"
+          type="button"
+        >
+          Log in
+        </button>
+
+        <button
+          id="customerSignupTab"
+          type="button"
+        >
+          Create account
+        </button>
+
+      </div>
+
+
+      <form
+        id="customerAuthForm"
+        class="card form-stack"
+      >
+
+        <label
+          id="customerNameField"
+          class="hidden"
+        >
+          Full name
+
+          <input
+            id="customerName"
+            type="text"
+            autocomplete="name"
+            maxlength="100"
+          >
+        </label>
+
+
+        <label>
+          Phone or email
+
+          <input
+            id="customerLoginId"
+            type="text"
+            autocomplete="username"
+            maxlength="120"
+            required
+          >
+        </label>
+
+
+        <label>
+          Password
+
+          <input
+            id="customerPassword"
+            type="password"
+            autocomplete="current-password"
+            minlength="6"
+            required
+          >
+        </label>
+
+
+        <button
+          id="customerAuthSubmit"
+          class="primary-button"
+          type="submit"
+        >
+          Log in
+        </button>
+
+
+        <p
+          id="customerAuthMessage"
+          class="message"
+          aria-live="polite"
+        ></p>
+
+      </form>
+
+    </section>
+
+
+    <!-- =======================================================
+         CUSTOMER DASHBOARD
+    ======================================================== -->
+
+    <section
+      id="customerDashboardView"
+      class="view"
+    >
+
+      <div class="action-panel">
+
+        <div>
+
+          <p class="eyebrow">
+            CUSTOMER
+          </p>
+
+          <h2 id="customerWelcome">
+            My FRASA
+          </h2>
+
+        </div>
+
+        <button
+          id="customerNewRequestButton"
+          class="primary-button"
+          type="button"
+        >
+          New Request
+        </button>
+
+      </div>
+
+
+      <section class="card">
+
+        <div class="section-heading">
+
+          <h3>
+            My Service Requests
+          </h3>
+
+          <span
+            id="customerRequestCount"
+            class="pill"
+          >
+            0
+          </span>
+
+        </div>
+
+        <div
+          id="customerRequestList"
+          class="request-list"
+        ></div>
+
+      </section>
+
+    </section>
+
+
+    <!-- =======================================================
+         STAFF LOGIN
+    ======================================================== -->
+
+    <section
+      id="staffLoginView"
+      class="view"
+    >
+
+      <div class="wizard-top">
+
+        <button
+          id="backFromStaffLogin"
+          class="ghost-button"
+          type="button"
+        >
+          Back
+        </button>
+
+        <div>
+
+          <p class="eyebrow">
+            FRASA STAFF
+          </p>
+
+          <h2>
+            Staff Login
+          </h2>
+
+        </div>
+
+      </div>
+
+
+      <form
+        id="staffLoginForm"
+        class="card form-stack"
+      >
+
+        <label>
+          Staff ID
+
+          <input
+            id="staffId"
+            type="text"
+            autocomplete="username"
+            required
+          >
+        </label>
+
+
+        <label>
+          Password
+
+          <input
+            id="staffPassword"
+            type="password"
+            autocomplete="current-password"
+            required
+          >
+        </label>
+
+
+        <button
+          class="primary-button"
+          type="submit"
+        >
+          Staff Login
+        </button>
+
+
+        <p
+          id="staffLoginMessage"
+          class="message"
+          aria-live="polite"
+        ></p>
+
+        <p class="help-text">
+          Development login:
+          <strong>admin</strong> /
+          <strong>frasa123</strong>
+        </p>
+
+      </form>
+
+    </section>
+
+
+    <!-- =======================================================
+         STAFF DASHBOARD
+    ======================================================== -->
+
+    <section
+      id="staffDashboardView"
+      class="view"
+    >
+
+      <div class="action-panel">
+
+        <div>
+
+          <p class="eyebrow">
+            FRASA STAFF
+          </p>
+
+          <h2>
+            Operations Dashboard
+          </h2>
+
+        </div>
+
+        <button
+          id="staffNewSurveyButton"
+          class="primary-button"
+          type="button"
+        >
+          New Survey
+        </button>
+
+      </div>
+
+
+      <section class="stats-grid">
+
+        <article class="stat-card">
+          <span>Requests</span>
+          <strong id="statRequests">0</strong>
+        </article>
+
+        <article class="stat-card">
+          <span>Customers</span>
+          <strong id="statCustomers">0</strong>
+        </article>
+
+        <article class="stat-card">
+          <span>Surveys</span>
+          <strong id="statSurveys">0</strong>
+        </article>
+
+      </section>
+
+
+      <section class="card">
+
+        <div class="section-heading">
+
+          <h3>
+            Service Requests
+          </h3>
+
+        </div>
+
+        <div
+          id="staffRequestList"
+          class="request-list"
+        ></div>
+
+      </section>
+
+
+      <section class="card">
+
+        <div class="section-heading">
+
+          <h3>
+            Saved Surveys
+          </h3>
+
+          <span
+            id="surveyCount"
+            class="pill"
+          >
+            0
+          </span>
+
+        </div>
+
+        <div
+          id="surveyList"
+          class="survey-list"
+        ></div>
+
+      </section>
+
+    </section>
+
+
+    <!-- =======================================================
+         SAVED SURVEY DETAIL
+    ======================================================== -->
+
+    <section
+      id="surveyDetailView"
+      class="view"
+    >
+
+      <div class="wizard-top">
+
+        <button
+          id="backFromDetail"
+          class="ghost-button"
+          type="button"
+        >
+          Back
+        </button>
+
+        <div>
+
+          <p class="eyebrow">
+            SAVED SURVEY
+          </p>
+
+          <h2 id="detailTitle">
+            Survey details
+          </h2>
+
+        </div>
+
+      </div>
+
+
+      <div class="detail-actions">
+
+        <button
+          id="redoSurveyButton"
+          class="ghost-button"
+          type="button"
+        >
+          Redo Survey
+        </button>
+
+        <button
+          id="downloadPdfButton"
+          class="primary-button"
+          type="button"
+        >
+          Download PDF
+        </button>
+
+        <button
+          id="requestQuoteButton"
+          class="primary-button"
+          type="button"
+        >
+          Request Quotation
+        </button>
+
+      </div>
+
+
+      <div id="surveyDetailContent"></div>
+
+    </section>
+
+
+    <!-- =======================================================
+         SURVEY
+    ======================================================== -->
+
+    <section
+      id="surveyView"
+      class="view"
+    >
+
+      <div class="wizard-top">
+
+        <button
+          id="backToDashboard"
+          class="ghost-button"
+          type="button"
+        >
+          Back
+        </button>
+
+        <div>
+
+          <p
+            id="stepCounter"
+            class="eyebrow"
+          >
+            Step 1 of 6
+          </p>
+
+          <h2 id="stepTitle">
+            Client information
+          </h2>
+
+        </div>
+
+      </div>
+
+
+      <div
+        class="progress"
+        aria-label="Survey progress"
+      >
+        <div id="progressBar"></div>
+      </div>
+
+
+      <form id="surveyForm">
+
+        <!-- STEP 1 -->
+
+        <section
+          class="wizard-step active"
+          data-step="0"
+        >
+
+          <div class="card form-stack">
 
             <label>
-              Full name *
+              Client / farmer name *
 
               <input
-                id="requestName"
-                name="name"
+                id="clientName"
                 type="text"
                 autocomplete="name"
                 maxlength="100"
                 required
-              />
+              >
             </label>
 
 
@@ -816,145 +1020,71 @@
               Phone number *
 
               <input
-                id="requestPhone"
-                name="phone"
+                id="clientPhone"
                 type="tel"
                 autocomplete="tel"
                 inputmode="tel"
                 maxlength="30"
-                placeholder="e.g. 0700 000 000"
                 required
-              />
+              >
             </label>
-
-
-            <label>
-              Email address
-
-              <input
-                id="requestEmail"
-                name="email"
-                type="email"
-                autocomplete="email"
-                maxlength="120"
-                placeholder="Optional"
-              />
-            </label>
-
-
-            <div class="form-section">
-
-              <h2>
-                Your farm
-              </h2>
-
-            </div>
 
 
             <label>
               Farm / village location *
 
               <input
-                id="requestLocation"
-                name="location"
+                id="farmLocation"
                 type="text"
-                autocomplete="address-level2"
                 maxlength="150"
-                placeholder="Village, town or district"
                 required
-              />
+              >
             </label>
 
 
-            <div class="field-pair">
-
-              <label>
-                Farm size
-
-                <input
-                  id="requestFarmSize"
-                  name="farmSize"
-                  type="text"
-                  inputmode="decimal"
-                  maxlength="50"
-                  placeholder="e.g. 2 acres"
-                />
-              </label>
-
-
-              <label>
-                Main crop
-
-                <input
-                  id="requestCrop"
-                  name="crop"
-                  type="text"
-                  maxlength="100"
-                  placeholder="e.g. tomatoes"
-                />
-              </label>
-
-            </div>
-
-
             <button
-              id="captureRequestLocationButton"
+              id="captureSurveyLocation"
               class="secondary-button"
               type="button"
             >
-              📍 Use My Current Location
+              Capture Farm GPS
             </button>
 
 
-            <div
-              id="requestLocationStatus"
-              class="status-box"
+            <p
+              id="surveyLocationStatus"
+              class="message"
               aria-live="polite"
-            >
-              Location has not been captured.
-            </div>
-
-
-            <div class="form-section">
-
-              <h2>
-                What do you need?
-              </h2>
-
-            </div>
+            ></p>
 
 
             <label>
-              Service required *
+              Main crop
 
-              <select
-                id="requestService"
-                name="service"
-                required
+              <input
+                id="mainCrop"
+                type="text"
+                maxlength="100"
+                placeholder="Tomato, maize, avocado..."
               >
+            </label>
 
-                <option value="">
-                  Select a service
+
+            <label>
+              Crop category
+
+              <select id="cropCategory">
+
+                <option value="vegetable">
+                  Vegetable
                 </option>
 
-                <option value="irrigation-installation">
-                  Irrigation installation
+                <option value="coffee">
+                  Coffee
                 </option>
 
-                <option value="farm-assessment">
-                  Farm irrigation assessment
-                </option>
-
-                <option value="maintenance">
-                  Irrigation system maintenance
-                </option>
-
-                <option value="pump-water">
-                  Pump / water system
-                </option>
-
-                <option value="consultation">
-                  Irrigation consultation
+                <option value="banana">
+                  Banana
                 </option>
 
                 <option value="other">
@@ -966,1276 +1096,342 @@
 
 
             <label>
-              Tell us more
+              Irrigation method
 
-              <textarea
-                id="requestDescription"
-                name="description"
-                rows="5"
-                maxlength="2000"
-                placeholder="Describe what you need or what is happening on your farm..."
-              ></textarea>
+              <select id="irrigationMethod">
+
+                <option value="drip">
+                  Drip irrigation
+                </option>
+
+                <option value="sprinkler">
+                  Sprinkler irrigation
+                </option>
+
+                <option value="micro-sprinkler">
+                  Micro-sprinkler irrigation
+                </option>
+
+                <option value="hose-basin">
+                  Hose / basin irrigation
+                </option>
+
+              </select>
+
             </label>
 
 
-            <div class="form-section">
+            <div class="field-pair">
 
-              <h2>
-                Photos
-              </h2>
+              <label>
+                Row spacing
 
-              <p class="help-text">
-                Optional. Photos of the farm,
-                existing irrigation system, pump,
-                tank or water source can help our team.
-              </p>
+                <input
+                  id="rowSpacing"
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="30"
+                  placeholder="75 cm"
+                >
+              </label>
+
+
+              <label>
+                Plant spacing
+
+                <input
+                  id="plantSpacing"
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="30"
+                  placeholder="30 cm"
+                >
+              </label>
 
             </div>
 
 
-            <label class="file-input">
-
-              <span>
-                📷 Add farm photos
-              </span>
+            <label>
+              Approximate garden size
 
               <input
-                id="requestPhotos"
-                name="photos"
-                type="file"
-                accept="image/*"
-                capture="environment"
-                multiple
-              />
+                id="gardenSize"
+                type="text"
+                inputmode="decimal"
+                maxlength="50"
+                placeholder="1 acre"
+              >
+            </label>
+
+          </div>
+
+        </section>
+
+
+        <!-- STEP 2 -->
+
+        <section
+          class="wizard-step"
+          data-step="1"
+        >
+
+          <div class="card">
+
+            <h3>
+              Garden boundary
+            </h3>
+
+            <p class="help-text">
+              Stand at the edge of the garden,
+              start tracking, then walk around
+              the boundary.
+            </p>
+
+
+            <button
+              id="boundaryTrackButton"
+              class="primary-button wide"
+              type="button"
+            >
+              Start Boundary Tracking
+            </button>
+
+
+            <div
+              id="boundaryStatus"
+              class="status-box"
+            >
+              Boundary not started
+            </div>
+
+
+            <div class="mini-map">
+
+              <svg
+                id="boundaryPreview"
+                viewBox="0 0 320 220"
+                role="img"
+                aria-label="Boundary preview"
+              ></svg>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- STEP 3 -->
+
+        <section
+          class="wizard-step"
+          data-step="2"
+        >
+
+          <div class="card">
+
+            <h3>
+              Key GPS points
+            </h3>
+
+            <p class="help-text">
+              Capture important points around
+              the farm.
+            </p>
+
+
+            <div
+              id="gpsPointList"
+              class="capture-list"
+            ></div>
+
+          </div>
+
+        </section>
+
+
+        <!-- STEP 4 -->
+
+        <section
+          class="wizard-step"
+          data-step="3"
+        >
+
+          <div class="card">
+
+            <h3>
+              Farm photos
+            </h3>
+
+            <p class="help-text">
+              Add general photos of the farm,
+              water source, existing irrigation
+              system and equipment.
+            </p>
+
+
+            <div
+              id="photoList"
+              class="photo-list"
+            ></div>
+
+          </div>
+
+        </section>
+
+
+        <!-- STEP 5 -->
+
+        <section
+          class="wizard-step"
+          data-step="4"
+        >
+
+          <div class="card form-stack">
+
+            <label>
+              General notes
+
+              <textarea
+                id="generalNotes"
+                rows="5"
+                maxlength="2000"
+                placeholder="Water availability, soil observations, access issues..."
+              ></textarea>
 
             </label>
 
 
+            <label>
+              Staff recommendation
+
+              <textarea
+                id="staffNotes"
+                rows="4"
+                maxlength="2000"
+                placeholder="Optional notes for the FRASA team"
+              ></textarea>
+
+            </label>
+
+          </div>
+
+        </section>
+
+
+        <!-- STEP 6 -->
+
+        <section
+          class="wizard-step"
+          data-step="5"
+        >
+
+          <div class="card review-card">
+
+            <h3>
+              Review survey
+            </h3>
+
             <div
-              id="requestPhotoPreview"
-              class="photo-preview"
+              id="reviewSummary"
+              class="review-summary"
             ></div>
 
 
             <button
-              id="submitServiceRequestButton"
+              id="saveSurveyButton"
               class="primary-button wide"
               type="submit"
             >
-              Submit Service Request
+              Save Survey
             </button>
 
 
             <p
-              id="serviceRequestMessage"
+              id="saveMessage"
               class="message"
               aria-live="polite"
             ></p>
 
-          </form>
-
-        </section>
-
-
-        <!-- =====================================
-             REQUEST SUCCESS
-        ====================================== -->
-
-        <section
-          id="requestSuccessView"
-          class="view"
-        >
-
-          <div class="success-card">
-
-            <div class="success-icon">
-              ✓
-            </div>
-
-            <p class="eyebrow">
-              REQUEST RECEIVED
-            </p>
-
-            <h1>
-              Your request has been submitted.
-            </h1>
-
-            <p>
-              Thank you for contacting FRASA.
-              Our team will review your request and
-              contact you using the information you
-              provided.
-            </p>
-
-
-            <div class="request-reference">
-
-              <span>
-                Request number
-              </span>
-
-              <strong id="requestReference">
-                FRASA-0001
-              </strong>
-
-            </div>
-
-
-            <div class="success-actions">
-
-              <button
-                id="viewRequestButton"
-                class="primary-button"
-                type="button"
-              >
-                View My Request
-              </button>
-
-              <button
-                class="secondary-button"
-                type="button"
-                data-view="homeView"
-              >
-                Return to FRASA
-              </button>
-
-            </div>
-
           </div>
 
         </section>
 
 
-        <!-- =====================================
-             CUSTOMER AUTHENTICATION
-        ====================================== -->
-
-        <section
-          id="authView"
-          class="view"
-        >
-
-          <div class="auth-container">
-
-            <button
-              class="back-button"
-              type="button"
-              data-view="homeView"
-            >
-              ← Back
-            </button>
-
-
-            <div class="auth-header">
-
-              <p class="eyebrow">
-                FRASA CUSTOMER
-              </p>
-
-              <h1 id="authTitle">
-                Welcome back
-              </h1>
-
-              <p id="authDescription">
-                Log in to view your farms and service
-                requests.
-              </p>
-
-            </div>
-
-
-            <div
-              class="segmented"
-              role="tablist"
-              aria-label="Customer account action"
-            >
-
-              <button
-                id="showLogin"
-                class="active"
-                type="button"
-                role="tab"
-                aria-selected="true"
-              >
-                Log in
-              </button>
-
-              <button
-                id="showSignup"
-                type="button"
-                role="tab"
-                aria-selected="false"
-              >
-                Create account
-              </button>
-
-            </div>
-
-
-            <form
-              id="authForm"
-              class="card form-stack"
-            >
-
-              <label
-                id="nameField"
-                class="hidden"
-              >
-                Full name
-
-                <input
-                  id="fullName"
-                  type="text"
-                  autocomplete="name"
-                  maxlength="100"
-                />
-              </label>
-
-
-              <label>
-                Phone number or email
-
-                <input
-                  id="loginId"
-                  type="text"
-                  autocomplete="username"
-                  autocapitalize="none"
-                  spellcheck="false"
-                  maxlength="120"
-                  required
-                />
-              </label>
-
-
-              <label>
-                Password
-
-                <input
-                  id="password"
-                  type="password"
-                  autocomplete="current-password"
-                  minlength="6"
-                  required
-                />
-              </label>
-
-
-              <button
-                id="authSubmit"
-                class="primary-button wide"
-                type="submit"
-              >
-                Log in
-              </button>
-
-
-              <p
-                id="authMessage"
-                class="message"
-                aria-live="polite"
-              ></p>
-
-            </form>
-
-
-            <p class="auth-note">
-              New customers can submit a service
-              request without creating an account.
-            </p>
-
-          </div>
-
-        </section>
-
-
-        <!-- =====================================
-             CUSTOMER DASHBOARD
-        ====================================== -->
-
-        <section
-          id="customerDashboardView"
-          class="view"
-        >
-
-          <div class="dashboard-header">
-
-            <div>
-
-              <p class="eyebrow">
-                CUSTOMER DASHBOARD
-              </p>
-
-              <h1>
-                Welcome,
-                <span id="customerWelcomeName">
-                  Customer
-                </span>
-              </h1>
-
-            </div>
-
-            <button
-              id="customerLogoutButton"
-              class="ghost-button"
-              type="button"
-            >
-              Log out
-            </button>
-
-          </div>
-
-
-          <div class="dashboard-actions">
-
-            <button
-              class="primary-button"
-              type="button"
-              data-view="serviceRequestView"
-            >
-              + Request a Service
-            </button>
-
-          </div>
-
-
-          <div class="dashboard-stats">
-
-            <div class="stat-card">
-
-              <span>
-                Service Requests
-              </span>
-
-              <strong id="customerRequestCount">
-                0
-              </strong>
-
-            </div>
-
-
-            <div class="stat-card">
-
-              <span>
-                Farms
-              </span>
-
-              <strong id="customerFarmCount">
-                0
-              </strong>
-
-            </div>
-
-          </div>
-
-
-          <section class="card">
-
-            <div class="section-heading">
-
-              <h2>
-                My Service Requests
-              </h2>
-
-            </div>
-
-            <div
-              id="customerRequestList"
-              class="request-list"
-            ></div>
-
-          </section>
-
-        </section>
-
-
-        <!-- =====================================
-             TECHNICIAN / STAFF LOGIN
-        ====================================== -->
-
-        <section
-          id="staffLoginView"
-          class="view"
-        >
-
-          <div class="auth-container">
-
-            <button
-              class="back-button"
-              type="button"
-              data-view="homeView"
-            >
-              ← Back
-            </button>
-
-
-            <div class="auth-header">
-
-              <p class="eyebrow">
-                FRASA STAFF
-              </p>
-
-              <h1>
-                Staff Login
-              </h1>
-
-              <p>
-                Access surveys, farm information and
-                field tools.
-              </p>
-
-            </div>
-
-
-            <form
-              id="staffLoginForm"
-              class="card form-stack"
-            >
-
-              <label>
-                Staff email
-
-                <input
-                  id="staffEmail"
-                  type="email"
-                  autocomplete="username"
-                  required
-                />
-              </label>
-
-
-              <label>
-                Password
-
-                <input
-                  id="staffPassword"
-                  type="password"
-                  autocomplete="current-password"
-                  required
-                />
-              </label>
-
-
-              <button
-                class="primary-button wide"
-                type="submit"
-              >
-                Staff Login
-              </button>
-
-
-              <p
-                id="staffLoginMessage"
-                class="message"
-                aria-live="polite"
-              ></p>
-
-            </form>
-
-          </div>
-
-        </section>
-
-
-        <!-- =====================================
-             STAFF DASHBOARD
-        ====================================== -->
-
-        <section
-          id="staffDashboardView"
-          class="view"
-        >
-
-          <div class="dashboard-header">
-
-            <div>
-
-              <p class="eyebrow">
-                FRASA STAFF
-              </p>
-
-              <h1>
-                Field Dashboard
-              </h1>
-
-            </div>
-
-            <button
-              id="staffLogoutButton"
-              class="ghost-button"
-              type="button"
-            >
-              Log out
-            </button>
-
-          </div>
-
-
-          <div class="dashboard-stats">
-
-            <div class="stat-card">
-
-              <span>
-                New Requests
-              </span>
-
-              <strong id="staffNewRequestCount">
-                0
-              </strong>
-
-            </div>
-
-
-            <div class="stat-card">
-
-              <span>
-                Surveys
-              </span>
-
-              <strong id="staffSurveyCount">
-                0
-              </strong>
-
-            </div>
-
-          </div>
-
-
-          <section class="card">
-
-            <div class="section-heading">
-
-              <h2>
-                Service Requests
-              </h2>
-
-            </div>
-
-            <div
-              id="staffRequestList"
-              class="request-list"
-            ></div>
-
-          </section>
-
-
-          <section class="card">
-
-            <div class="section-heading">
-
-              <div>
-
-                <p class="eyebrow">
-                  FIELD WORK
-                </p>
-
-                <h2>
-                  Farm Surveys
-                </h2>
-
-              </div>
-
-              <button
-                id="newSurveyButton"
-                class="primary-button"
-                type="button"
-              >
-                New Survey
-              </button>
-
-            </div>
-
-
-            <div
-              id="surveyList"
-              class="survey-list"
-            ></div>
-
-          </section>
-
-        </section>
-
-
-        <!-- =====================================
-             SURVEY VIEW
-        ====================================== -->
-
-        <section
-          id="surveyView"
-          class="view"
-        >
-
-          <div class="wizard-top">
-
-            <button
-              id="backToStaffDashboard"
-              class="back-button"
-              type="button"
-            >
-              ← Back
-            </button>
-
-            <div>
-
-              <p
-                id="stepCounter"
-                class="eyebrow"
-              >
-                Step 1 of 6
-              </p>
-
-              <h1 id="stepTitle">
-                Client information
-              </h1>
-
-            </div>
-
-          </div>
-
-
-          <div
-            class="progress"
-            aria-label="Survey progress"
-          >
-            <div id="progressBar"></div>
-          </div>
-
-
-          <form id="surveyForm">
-
-            <!-- STEP 1 -->
-
-            <section
-              class="wizard-step active"
-              data-step="0"
-            >
-
-              <div class="card form-stack">
-
-                <div class="form-section">
-
-                  <p class="eyebrow">
-                    STEP 1
-                  </p>
-
-                  <h2>
-                    Client & farm information
-                  </h2>
-
-                </div>
-
-
-                <label>
-                  Client / farmer name *
-
-                  <input
-                    id="clientName"
-                    type="text"
-                    autocomplete="name"
-                    maxlength="100"
-                    required
-                  />
-                </label>
-
-
-                <label>
-                  Phone number *
-
-                  <input
-                    id="clientPhone"
-                    type="tel"
-                    autocomplete="tel"
-                    inputmode="tel"
-                    maxlength="30"
-                    required
-                  />
-                </label>
-
-
-                <label>
-                  Farm / village location *
-
-                  <input
-                    id="farmLocation"
-                    type="text"
-                    maxlength="150"
-                    required
-                  />
-                </label>
-
-
-                <label>
-                  Main crop
-
-                  <input
-                    id="mainCrop"
-                    type="text"
-                    maxlength="100"
-                    placeholder="Tomato, maize, avocado..."
-                  />
-                </label>
-
-
-                <label>
-                  Crop category
-
-                  <select id="cropCategory">
-
-                    <option value="vegetable">
-                      Vegetable
-                    </option>
-
-                    <option value="coffee">
-                      Coffee
-                    </option>
-
-                    <option value="banana">
-                      Banana
-                    </option>
-
-                    <option value="fruit">
-                      Fruit
-                    </option>
-
-                    <option value="other">
-                      Other
-                    </option>
-
-                  </select>
-                </label>
-
-
-                <label>
-                  Irrigation method
-
-                  <select id="irrigationMethod">
-
-                    <option value="drip">
-                      Drip irrigation
-                    </option>
-
-                    <option value="sprinkler">
-                      Sprinkler irrigation
-                    </option>
-
-                    <option value="micro-sprinkler">
-                      Micro-sprinkler irrigation
-                    </option>
-
-                    <option value="hose-basin">
-                      Hose / basin irrigation
-                    </option>
-
-                    <option value="other">
-                      Other
-                    </option>
-
-                  </select>
-                </label>
-
-
-                <div class="field-pair">
-
-                  <label>
-                    Row spacing
-
-                    <input
-                      id="rowSpacing"
-                      type="text"
-                      inputmode="decimal"
-                      maxlength="30"
-                      placeholder="e.g. 75 cm"
-                    />
-                  </label>
-
-
-                  <label>
-                    Plant spacing
-
-                    <input
-                      id="plantSpacing"
-                      type="text"
-                      inputmode="decimal"
-                      maxlength="30"
-                      placeholder="e.g. 30 cm"
-                    />
-                  </label>
-
-                </div>
-
-
-                <label>
-                  Approximate garden size
-
-                  <input
-                    id="gardenSize"
-                    type="text"
-                    inputmode="decimal"
-                    maxlength="50"
-                    placeholder="e.g. 1 acre"
-                  />
-                </label>
-
-              </div>
-
-            </section>
-
-
-            <!-- STEP 2 -->
-
-            <section
-              class="wizard-step"
-              data-step="1"
-            >
-
-              <div class="card">
-
-                <p class="eyebrow">
-                  STEP 2
-                </p>
-
-                <h2>
-                  Farm boundary
-                </h2>
-
-                <p class="help-text">
-                  Start tracking at the edge of the
-                  farm and walk around the boundary.
-                </p>
-
-
-                <button
-                  id="boundaryTrackButton"
-                  class="primary-button wide"
-                  type="button"
-                >
-                  Start Boundary Tracking
-                </button>
-
-
-                <div
-                  id="boundaryStatus"
-                  class="status-box"
-                  aria-live="polite"
-                >
-                  Boundary not started.
-                </div>
-
-
-                <div class="mini-map">
-
-                  <svg
-                    id="boundaryPreview"
-                    viewBox="0 0 320 220"
-                    role="img"
-                    aria-label="Farm boundary preview"
-                  ></svg>
-
-                </div>
-
-              </div>
-
-            </section>
-
-
-            <!-- STEP 3 -->
-
-            <section
-              class="wizard-step"
-              data-step="2"
-            >
-
-              <div class="card">
-
-                <p class="eyebrow">
-                  STEP 3
-                </p>
-
-                <h2>
-                  Key GPS points
-                </h2>
-
-                <p class="help-text">
-                  Capture important locations around
-                  the farm.
-                </p>
-
-
-                <div
-                  id="gpsPointList"
-                  class="capture-list"
-                ></div>
-
-              </div>
-
-            </section>
-
-
-            <!-- STEP 4 -->
-
-            <section
-              class="wizard-step"
-              data-step="3"
-            >
-
-              <div class="card">
-
-                <p class="eyebrow">
-                  STEP 4
-                </p>
-
-                <h2>
-                  Farm photos
-                </h2>
-
-                <p class="help-text">
-                  Capture photos of the farm, water
-                  source, pump, tank or existing
-                  irrigation system.
-                </p>
-
-
-                <label class="file-input">
-
-                  <span>
-                    📷 Add Photos
-                  </span>
-
-                  <input
-                    id="surveyPhotos"
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    multiple
-                  />
-
-                </label>
-
-
-                <div
-                  id="surveyPhotoPreview"
-                  class="photo-preview"
-                ></div>
-
-              </div>
-
-            </section>
-
-
-            <!-- STEP 5 -->
-
-            <section
-              class="wizard-step"
-              data-step="4"
-            >
-
-              <div class="card form-stack">
-
-                <p class="eyebrow">
-                  STEP 5
-                </p>
-
-                <h2>
-                  Field notes
-                </h2>
-
-
-                <label>
-                  General notes
-
-                  <textarea
-                    id="generalNotes"
-                    rows="6"
-                    maxlength="2000"
-                    placeholder="Water availability, farmer goals, soil observations, access issues..."
-                  ></textarea>
-                </label>
-
-
-                <label>
-                  Staff recommendation
-
-                  <textarea
-                    id="staffNotes"
-                    rows="5"
-                    maxlength="2000"
-                    placeholder="Optional technical notes for FRASA..."
-                  ></textarea>
-                </label>
-
-              </div>
-
-            </section>
-
-
-            <!-- STEP 6 -->
-
-            <section
-              class="wizard-step"
-              data-step="5"
-            >
-
-              <div class="card review-card">
-
-                <p class="eyebrow">
-                  STEP 6
-                </p>
-
-                <h2>
-                  Review survey
-                </h2>
-
-
-                <div
-                  id="reviewSummary"
-                  class="review-summary"
-                ></div>
-
-
-                <button
-                  id="saveSurveyButton"
-                  class="primary-button wide"
-                  type="submit"
-                >
-                  Save Survey
-                </button>
-
-
-                <p
-                  id="saveMessage"
-                  class="message"
-                  aria-live="polite"
-                ></p>
-
-              </div>
-
-            </section>
-
-
-            <div class="wizard-actions">
-
-              <button
-                id="prevStep"
-                class="ghost-button"
-                type="button"
-              >
-                Previous
-              </button>
-
-
-              <button
-                id="nextStep"
-                class="primary-button"
-                type="button"
-              >
-                Next
-              </button>
-
-            </div>
-
-          </form>
-
-        </section>
-
-
-        <!-- =====================================
-             SURVEY DETAIL
-        ====================================== -->
-
-        <section
-          id="surveyDetailView"
-          class="view"
-        >
-
-          <div class="page-header">
-
-            <button
-              id="backFromDetail"
-              class="back-button"
-              type="button"
-            >
-              ← Back
-            </button>
-
-            <p class="eyebrow">
-              FARM SURVEY
-            </p>
-
-            <h1 id="detailTitle">
-              Survey details
-            </h1>
-
-          </div>
-
-
-          <div class="detail-actions">
-
-            <button
-              id="redoSurveyButton"
-              class="secondary-button"
-              type="button"
-            >
-              Redo Survey
-            </button>
-
-
-            <button
-              id="downloadPdfButton"
-              class="primary-button"
-              type="button"
-            >
-              Download PDF
-            </button>
-
-
-            <button
-              id="requestQuoteButton"
-              class="primary-button"
-              type="button"
-            >
-              Request Quotation
-            </button>
-
-          </div>
-
-
-          <div id="surveyDetailContent"></div>
-
-        </section>
-
-      </main>
-
-
-      <!-- =======================================
-           FOOTER
-      ======================================== -->
-
-      <footer class="app-footer">
-
-        <div class="footer-brand">
-
-          <strong>
-            FRASA Irrigation
-          </strong>
-
-          <p>
-            Practical irrigation and farm water
-            solutions.
-          </p>
-
-        </div>
-
-
-        <div class="footer-links">
+        <div class="wizard-actions">
 
           <button
+            id="prevStep"
+            class="ghost-button"
             type="button"
-            data-view="servicesView"
           >
-            Services
+            Previous
           </button>
 
-          <button
-            type="button"
-            data-view="aboutView"
-          >
-            About
-          </button>
 
           <button
+            id="nextStep"
+            class="primary-button"
             type="button"
-            data-view="contactView"
           >
-            Contact
+            Next
           </button>
 
         </div>
 
+      </form>
 
-        <p class="footer-copy">
-          © <span id="currentYear"></span>
-          FRASA Irrigation. All rights reserved.
-        </p>
+    </section>
 
-      </footer>
-
-    </div>
+  </main>
 
 
-    <!-- =========================================
-         INSTALL APP PROMPT
-    ========================================== -->
+  <!-- =========================================================
+       FOOTER
+  ========================================================== -->
 
-    <div
-      id="installPrompt"
-      class="install-prompt hidden"
-      role="dialog"
-      aria-label="Install FRASA"
-    >
+  <footer class="app-footer">
 
-      <div>
+    <strong>FRASA Irrigation</strong>
 
-        <strong>
-          Install FRASA
-        </strong>
+    <p>
+      Irrigation solutions and farm water
+      management.
+    </p>
 
-        <p>
-          Add FRASA to your phone for quick access.
-        </p>
-
-      </div>
+    <div class="footer-links">
 
       <button
-        id="installAppButton"
-        class="primary-button"
+        id="footerRequestButton"
         type="button"
       >
-        Install
+        Request Service
       </button>
 
       <button
-        id="dismissInstallButton"
-        class="ghost-button"
+        id="footerStaffButton"
         type="button"
       >
-        Not now
+        Staff Login
       </button>
 
     </div>
 
+    <small>
+      © <span id="currentYear"></span> FRASA Irrigation
+    </small>
 
-    <!-- =========================================
-         STAFF ACCESS
-    ========================================== -->
+  </footer>
 
-    <button
-      id="staffAccessButton"
-      class="staff-access"
-      type="button"
-    >
-      Staff
-    </button>
+</div>
 
 
-    <!-- =========================================
-         NOSCRIPT
-    ========================================== -->
+<noscript>
+  <div class="noscript-message">
+    JavaScript must be enabled to use the
+    FRASA application.
+  </div>
+</noscript>
 
-    <noscript>
-
-      <div class="noscript-message">
-
-        <h2>
-          JavaScript is required
-        </h2>
-
-        <p>
-          Please enable JavaScript in your browser
-          to use the FRASA application.
-        </p>
-
-      </div>
-
-    </noscript>
-
-  </body>
+</body>
 </html>
